@@ -77,4 +77,4 @@ WordPress 那条**永远不要交给 AI**。专属命令不够用时走 `pufferg
 
 - `api-command.md`：`puffergo api` 通用 REST 调用的语法、三道护栏、错误码、凭据边界、已验证范围。专属命令不够用时读它。
 - `oauth-and-authorization.md`：Cloudflare 和 Hostinger 的 OAuth 全流程、客户点授权的标准话术与配图、token 验证、`Invalid Request` 等授权报错排障。连接卡住时读它。
-- `validation-notes.md`：一整天端到端实测沉淀的两条完整链路、接口参数速查（含 Hostinger `onboardings` / `websites` / `billing`）、CDP 自动化踩坑、产品形态结论。要复现实测结果或查接口参数时读它。
+- 实测沉淀（真实客户域名、接口速查、踩坑记录）留在内部，不进技能。

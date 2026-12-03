@@ -147,7 +147,7 @@ describe('puffergo login status', () => {
 
 describe('normalizeSiteUrl', () => {
   it('accepts what customers actually type', () => {
-    expect(normalizeSiteUrl('example.com')).toBe('https://example.com');
+    expect(normalizeSiteUrl('shop.example.com')).toBe('https://shop.example.com');
     expect(normalizeSiteUrl('https://x.com/wp-admin/')).toBe('https://x.com');
     expect(normalizeSiteUrl('http://x.com/wp-login.php')).toBe('http://x.com');
     expect(normalizeSiteUrl('https://x.com/shop')).toBe('https://x.com/shop');
