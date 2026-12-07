@@ -17,7 +17,13 @@ export type DetailBlock =
   | { type: 'prose'; markdown: string }
   | { type: 'static'; html: string; scopeId?: string }
   /** A config component: `data` is its configData, fields as the component's schema says (schema `blocks.components`). */
-  | { type: 'config'; component: string; data: Record<string, unknown> }
+  | {
+      type: 'config';
+      component: string;
+      data: Record<string, unknown>;
+      /** 根元素/内容框的样式覆盖（背景、宽度）。独立于 data：content 会被重渲染，只有块属性能活下来。 */
+      blockStyle?: unknown;
+    }
   /** A block made in the editor (video, image, other plugins…), as read: keep, move or delete, never edit. */
   | { type: 'native'; raw: string; name?: string; text?: string }
   | { type: 'image'; image: ImageRef }

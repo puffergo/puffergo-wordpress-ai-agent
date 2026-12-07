@@ -11,7 +11,14 @@ import * as net from 'node:net';
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { cmdLogin, cmdLoginStatus, cmdLoginAppPassword, cmdLoginFromUrl, cmdLoginDoctor, normalizeSiteUrl } from '../lib/loginCmd';
+import {
+  cmdLogin,
+  cmdLoginStatus,
+  cmdLoginAppPassword,
+  cmdLoginFromUrl,
+  cmdLoginDoctor,
+  normalizeSiteUrl,
+} from '../lib/loginCmd';
 
 const SITE = 'https://shop.example.test';
 
@@ -329,11 +336,7 @@ describe('puffergo login doctor', () => {
 
   it('reports ready only when the credential really is on disk', async () => {
     const { credPath } = await scratch({ status: 'approved', port: 49512 });
-    await writeFile(
-      credPath,
-      JSON.stringify({ sites: { [SITE]: { username: 'u', appPassword: 'p' } } }),
-      'utf8',
-    );
+    await writeFile(credPath, JSON.stringify({ sites: { [SITE]: { username: 'u', appPassword: 'p' } } }), 'utf8');
     await expect(cmdLoginDoctor()).resolves.toMatchObject({ diagnosis: 'ready', credentialSaved: true });
   });
 
@@ -349,7 +352,6 @@ describe('puffergo login doctor', () => {
     await expect(cmdLoginDoctor()).resolves.toMatchObject({ diagnosis: 'no-login', state: 'none' });
   });
 });
-
 
 describe('login app-password (WAF/proxy fallback)', () => {
   const fallbackSite = 'https://apppw.test';
@@ -383,12 +385,7 @@ describe('login app-password (WAF/proxy fallback)', () => {
     stubMe(200);
     // WordPress prints app passwords as "xxxx xxxx xxxx xxxx"; copy-paste must still work.
     await writeFile(p.file, 'aabb ccdd eeff gghh\n', 'utf8');
-    const out = (await cmdLoginAppPassword(
-      p.dir,
-      fallbackSite,
-      p.file,
-      'admin',
-    )) as Record<string, unknown>;
+    const out = (await cmdLoginAppPassword(p.dir, fallbackSite, p.file, 'admin')) as Record<string, unknown>;
     expect(out).toMatchObject({ ok: true, status: 'approved', route: 'app-password-file', username: 'admin' });
     expect(JSON.stringify(out)).not.toContain('aabbccddeeffgghh');
     const creds = JSON.parse(await readFile(p.credPath, 'utf8')) as {

@@ -53,6 +53,7 @@ import { PUFFERGO_DIR, type SiloConfig } from '../adapters/credentials';
 import { resolveSite } from './site';
 import { siteErrorOutput, type CmdCtx, type Out } from './siteCmd';
 import { MIN_SCHEMA_VERSION, SUPPORTED_SCHEMA_VERSION } from './siteSchema';
+import { fetchAiCredits, type AiCredits } from './accountQuota';
 
 /** wordpress.org slugs — the PufferGo plugin, and the plugins installed for it. */
 const PUFFERGO_SLUG = 'puffergo';
@@ -91,7 +92,7 @@ interface AccountCaps {
   installPlugins: boolean;
 }
 
-interface ProbeResult {
+export interface ProbeResult {
   siteUrl: string;
   /** The Application Password authenticates. */
   connected: boolean;
@@ -115,6 +116,41 @@ interface ProbeResult {
   canListPlugins: boolean;
   /** null when the site refused to disclose capabilities (security plugins do) — links then stay safe. */
   caps: AccountCaps | null;
+  /**
+   * 已发布页面数（null = 查不到）。只用于展示，**不再**用来判断新站老站：样板数据一导入，
+   * 页面数立刻超过任何阈值，新站会被误判成"在跑的站"。判断一律用 PufferGo 自己的 siteReadiness。
+   */
+  publishedPages: number | null;
+  /**
+   * PufferGo 插件自己算的"这站是谁的"（/puffergo/v1/sample-data/status → site_readiness）。
+   * null = 插件没有这个接口（版本太旧）或读不到，此时不下新站/老站的结论。
+   *
+   * 为什么必须问插件而不是自己数页面：插件知道哪些页面是样板导入的（_puffergo_sample_data）、
+   * 哪些是 PufferGo 自己建的（_puffergo_managed）、哪些是 WordPress 自带的默认页，
+   * 把这些排除掉剩下的才是客户自己的内容。这个判断只能有一份，放在插件里。
+   */
+  siteReadiness: SiteReadiness | null;
+}
+
+/** PufferGo_Agent_Sample_Data::get_site_readiness() 的返回，原样透传。 */
+export interface SiteReadiness {
+  /**
+   * 站点处在哪个阶段，这是判断新站老站的**首要依据**：
+   * `sample_imported`（刚导入样板，还是新站）/ `ai_built`（走完 PufferGo 建站，仍是新站）/
+   * `live`（客户自己改过内容）/ `''`（没走过 PufferGo 链路，判断不了）。
+   */
+  stage?: string;
+  /** 还是空壳吗（会把样板页算作内容，所以导入过样板后永远是 false —— 不要用它判断"客户有没有东西"）。 */
+  is_fresh?: boolean;
+  /** 客户自己的页面 / 文章数，已排除样板、PufferGo 建的对象、 WordPress 默认内容。 */
+  has_own_content?: boolean;
+  own_page_count?: number;
+  own_post_count?: number;
+  ai_built_page_count?: number;
+  has_homepage?: boolean;
+  cpt_total?: number;
+  page_count?: number;
+  [k: string]: unknown;
 }
 
 function readCaps(json: unknown): AccountCaps | null {
@@ -138,14 +174,14 @@ function themeState(theme: string | null): ThemeState {
   return 'custom';
 }
 
-async function probe(cfg: SiloConfig): Promise<ProbeResult> {
+export async function probe(cfg: SiloConfig): Promise<ProbeResult> {
   const base = normalizeUrl(cfg.siteUrl);
   const auth = `Basic ${Buffer.from(`${cfg.username}:${cfg.appPassword}`).toString('base64')}`;
   const get = async (url: string) =>
     nodeNetwork.request({ method: 'GET', url, headers: { Authorization: auth, 'Content-Type': 'application/json' } });
   const ok = (status: number) => status >= 200 && status < 300;
 
-  const [index, me, pluginRes, schemaRes, mailRes, designRes, frontRes] = await Promise.all([
+  const [index, me, pluginRes, schemaRes, mailRes, designRes, frontRes, pagesRes, sampleRes] = await Promise.all([
     get(`${base}/wp-json/`),
     get(`${base}/wp-json/wp/v2/users/me?context=edit&_fields=id,capabilities`),
     get(`${base}/wp-json/wp/v2/plugins?_fields=plugin,textdomain,status,version`),
@@ -158,7 +194,15 @@ async function probe(cfg: SiloConfig): Promise<ProbeResult> {
     // 前台 HTML 里就写着主题目录名 —— 唯一不需要任何权限的主题探测方式，而且顺带证明站点真能渲染。
     // 加个查询串，避开页面缓存返回旧主题。
     get(`${base}/?puffergo-probe=theme`),
+    // 已发布页面数 —— 只用于展示。判断新站老站改用下面那条，页面数会被样板数据带偏。
+    get(`${base}/wp-json/wp/v2/pages?status=publish&per_page=1`),
+    // 这站到底是谁的 —— PufferGo 自己算（排除样板 / PufferGo 建的对象 / WP 默认内容）。
+    get(`${base}/wp-json/puffergo/v1/sample-data/status`),
   ]);
+
+  const siteReadiness = ok(sampleRes.status)
+    ? ((sampleRes.json as { site_readiness?: SiteReadiness } | undefined)?.site_readiness ?? null)
+    : null;
 
   const caps = ok(me.status) ? readCaps(me.json) : null;
   // `context=edit` can be blocked outright by a security plugin while the password itself is fine, so a
@@ -211,9 +255,7 @@ async function probe(cfg: SiloConfig): Promise<ProbeResult> {
       ? 'ready'
       : 'missing';
 
-  const themeMatch = ok(frontRes.status)
-    ? /wp-content\/themes\/([A-Za-z0-9._-]+)/.exec(frontRes.text ?? '')
-    : null;
+  const themeMatch = ok(frontRes.status) ? /wp-content\/themes\/([A-Za-z0-9._-]+)/.exec(frontRes.text ?? '') : null;
 
   return {
     siteUrl: cfg.siteUrl,
@@ -237,11 +279,14 @@ async function probe(cfg: SiloConfig): Promise<ProbeResult> {
     theme: themeMatch ? themeMatch[1]! : null,
     canListPlugins: plugins !== null,
     caps,
+    // x-wp-total 是总数（这里只要了 per_page=1），比数 body 里的条目准。
+    publishedPages: ok(pagesRes.status) ? Number(pagesRes.headers?.['x-wp-total']) || null : null,
+    siteReadiness,
   };
 }
 
 /** What the probe found, as the report both phases print (install re-probes and prints the same shape). */
-function report(p: ProbeResult): Record<string, unknown> {
+function report(p: ProbeResult, ai?: AiCredits | null): Record<string, unknown> {
   const needs: string[] = [];
   if (!p.abilitiesApi) needs.push('wordpress-6.9');
   if (p.puffergo !== 'active') needs.push(PUFFERGO_SLUG);
@@ -288,9 +333,59 @@ function report(p: ProbeResult): Record<string, unknown> {
   const coreReady = p.connected && p.abilitiesApi && p.puffergo === 'active' && !pluginTooOld && theme !== 'default';
   const ready = coreReady && !!p.seo;
 
+  // 新站还是老站 —— 规则只有一条：
+  //
+  //   样板导入的内容（案例/产品/方案/首页/关于/联系）**不算老站**，页数再多也算新站。
+  //   只有客户自己写的东西才算"这站已经在跑"。
+  //
+  // 判据来自 PufferGo 插件自己算的 has_own_content：它排除了样板对象（_puffergo_sample_data）、
+  // PufferGo 自己建的对象（_puffergo_managed）和 WordPress 自带的默认页。样板数量、哪些算样板，
+  // 都由插件决定（它会变），CLI 不该再数一遍页面 —— 那必然会把样板站误判成老站。
+  //
+  // 插件太旧、没有这个接口时，只报 unknown，不拿页数猜：猜错一次就是把新客户挡在门外。
+  const r = p.siteReadiness;
+  const stage = (r?.stage ?? '').trim();
+
+  // 阶段标记优先 —— 它是 PufferGo 链路自己记的账，不受样板数量影响：
+  //   sample_imported / ai_built → 这条链路上建出来的站，客户还没有自己的东西 → 新站
+  //   live                       → 客户已经动过内容 → 老站
+  // 没标记（''）时才退回按内容判断；两者都没有就报 unknown，不拿页面数猜。
+  const siteAge =
+    stage === 'sample_imported' || stage === 'ai_built'
+      ? {
+          state: 'fresh',
+          stage,
+          ...(p.publishedPages !== null ? { publishedPages: p.publishedPages } : {}),
+          note:
+            stage === 'ai_built'
+              ? '新站：页面是 PufferGo 建站链路生成的，客户还没有自己改过内容。可以直接建，不用劝他去测试站。'
+              : '新站：站上的内容是样板导入的，客户还没有自己的内容。可以直接建，不用劝他去测试站。',
+        }
+      : stage === 'live' || r?.has_own_content === true
+        ? {
+            state: 'live',
+            ...(stage ? { stage } : {}),
+            ownPages: r?.own_page_count ?? 0,
+            ownPosts: r?.own_post_count ?? 0,
+            ...(p.publishedPages !== null ? { publishedPages: p.publishedPages } : {}),
+            note: `这个站上已经有客户自己的内容（${r?.own_page_count ?? 0} 个页面 / ${r?.own_post_count ?? 0} 篇文章，已排除样板和 PufferGo 建的页面）。整站建站会把首页换成 AI 新生成的那一页、同名页面内容会被覆盖——先跟客户说明，建议在测试站上建，他明确要在本站建再动手。`,
+          }
+        : !r
+          ? {
+              state: 'unknown',
+              ...(p.publishedPages !== null ? { publishedPages: p.publishedPages } : {}),
+              note: 'PufferGo 插件太旧或这个接口读不到，判断不了这个站是不是已经在跑——建站前自己确认一下。不要拿页面数猜。',
+            }
+          : {
+              state: 'fresh',
+              ...(p.publishedPages !== null ? { publishedPages: p.publishedPages } : {}),
+              note: '新站：站上的内容要么是样板导入的，要么是 PufferGo 自己建的，客户还没有自己的内容。可以直接建，不用劝他去测试站。',
+            };
+
   return {
     site: p.siteUrl,
     connected: p.connected,
+    siteAge,
     ...(p.caps
       ? {
           account: {
@@ -314,9 +409,12 @@ function report(p: ProbeResult): Record<string, unknown> {
             ? {
                 note: "This site runs someone's own theme. It is deliberately left alone — switching it would replace their design. PufferGo builds pages for GeneratePress; `--activate-theme` forces the switch if the customer wants it.",
               }
-            : { note: 'Could not read which theme the site renders (it may not be publicly reachable yet), so nothing was changed.' }),
+            : {
+                note: 'Could not read which theme the site renders (it may not be publicly reachable yet), so nothing was changed.',
+              }),
     },
     designTokens: { state: p.design },
+    ...(ai ? { aiCredits: ai } : {}),
     seoPlugin: { active: p.seo },
     // 邮件单独一行：客户问得最多的就是「询盘能不能收到」，而这跟 SEO 插件不是一回事。
     mailPlugin: {
@@ -443,9 +541,7 @@ function withBackground(out: Record<string, unknown>, job: BgJob | null): Record
   return {
     ...out,
     background: jobView(job),
-    ...(job.state === 'running'
-      ? { needsInstall: needs.filter(n => !job.plugins.includes(n)) }
-      : {}),
+    ...(job.state === 'running' ? { needsInstall: needs.filter(n => !job.plugins.includes(n)) } : {}),
   };
 }
 
@@ -510,8 +606,7 @@ export async function cmdBgInstall(jobId: string, siteUrl: string, dir: string):
       try {
         results[slug] = (await client.ensurePluginActive(slug)).action;
       } catch (e) {
-        results[slug] =
-          e instanceof WpHttpError ? `http_${e.status}` : e instanceof Error ? e.message : 'error';
+        results[slug] = e instanceof WpHttpError ? `http_${e.status}` : e instanceof Error ? e.message : 'error';
       }
     }
   } catch (e) {
@@ -525,7 +620,9 @@ export async function cmdBgInstall(jobId: string, siteUrl: string, dir: string):
     return;
   }
 
-  const done = Object.values(results).filter(r => r === 'already_active' || r === 'activated' || r === 'installed').length;
+  const done = Object.values(results).filter(
+    r => r === 'already_active' || r === 'activated' || r === 'installed',
+  ).length;
   await writeJob({
     ...job,
     state: done === job.plugins.length ? 'done' : done ? 'partial' : 'failed',
@@ -578,8 +675,7 @@ async function runSiteInit(ctx: CmdCtx, cfg: SiloConfig, before: ProbeResult): P
   // 关掉的唯一方式是显式 `--no-sample-data`（`--sample-data=false` 也认）。
   // 客户站上已经有自己的东西时，用 `--no-sample-data` 跳过，避免凭空多出别人的案例。
   const sampleFlag = ctx.flags.get('sample-data');
-  const wantsSample =
-    ctx.flags.get('no-sample-data') !== 'true' && sampleFlag !== 'false';
+  const wantsSample = ctx.flags.get('no-sample-data') !== 'true' && sampleFlag !== 'false';
 
   if (!force && (theme === 'custom' || theme === 'unknown')) {
     return {
@@ -615,7 +711,7 @@ async function runSiteInit(ctx: CmdCtx, cfg: SiloConfig, before: ProbeResult): P
       ran: false,
       url,
       error: 'needs_admin',
-      note: 'Only an administrator (manage_options) may run the setup step. Use an admin account\'s Application Password, or in wp-admin: Appearance → Themes → Activate GeneratePress, and Settings → General → set both WordPress Address and Site Address.',
+      note: "Only an administrator (manage_options) may run the setup step. Use an admin account's Application Password, or in wp-admin: Appearance → Themes → Activate GeneratePress, and Settings → General → set both WordPress Address and Site Address.",
     };
   if (res.status < 200 || res.status >= 300)
     return { ran: false, url, error: `http_${res.status}`, note: 'The setup step failed; nothing else was changed.' };
@@ -674,7 +770,7 @@ const SAMPLE_LABELS: Record<string, string> = {
 function sampleDataNote(sample: SiteInitResult['sampleData']): string {
   if (!sample?.imported) return '';
   if (sample.reused)
-    return ' Demo content was already on this site — this run only added the missing homepage / menu pieces. It is placeholder content: swap it out as the customer\'s own copy lands.';
+    return " Demo content was already on this site — this run only added the missing homepage / menu pieces. It is placeholder content: swap it out as the customer's own copy lands.";
   const counts = Object.entries(sample.counts ?? {})
     .filter(([, n]) => n > 0)
     .map(([cpt, n]) => `${n} ${SAMPLE_LABELS[cpt] ?? cpt}`)
@@ -689,8 +785,7 @@ function sampleSkippedNote(): string {
 
 async function install(ctx: CmdCtx, cfg: SiloConfig): Promise<Out> {
   const said = (ctx.flags.get('customer-said') ?? '').trim();
-  const sampleDisabled =
-    ctx.flags.get('no-sample-data') === 'true' || ctx.flags.get('sample-data') === 'false';
+  const sampleDisabled = ctx.flags.get('no-sample-data') === 'true' || ctx.flags.get('sample-data') === 'false';
   if (!said)
     return {
       ok: false,
@@ -794,12 +889,12 @@ async function install(ctx: CmdCtx, cfg: SiloConfig): Promise<Out> {
       : {
           message:
             'The site is NOT ready to build on yet — see problems. ' +
-            "WordPress core and plugin UPDATES cannot be installed from here; guide the customer through wp-admin for those.",
+            'WordPress core and plugin UPDATES cannot be installed from here; guide the customer through wp-admin for those.',
         }),
     next: coreReady
-      ? (background
-          ? `Core is ready (plugin + theme + site address${siteInit.ran ? '' : ', theme untouched'}). ${background.plugins.join(' / ')} are installing in the background — do NOT wait and do NOT ask the customer anything about plugins. The next step is the SITE PROFILE: run \`puffergo profile ask\`, ask every group it returns in ONE message, save with \`puffergo profile set\`. The profile is what every page, product and post is written from, and it is the source AI answer engines quote — say that before you ask. Run \`puffergo site setup\` later to confirm the background plugins landed before writing SEO fields.${sampleNote}`
-          : `Core is ready. The next step is the SITE PROFILE — run \`puffergo profile ask\`, ask every group it returns in ONE message, save with \`puffergo profile set\`. Nothing else (products, pages, design) gets discussed before that.${sampleNote}`)
+      ? background
+        ? `Core is ready (plugin + theme + site address${siteInit.ran ? '' : ', theme untouched'}). ${background.plugins.join(' / ')} are installing in the background — do NOT wait and do NOT ask the customer anything about plugins. The next step is the SITE PROFILE: run \`puffergo profile ask\`, ask every group it returns in ONE message, save with \`puffergo profile set\`. The profile is what every page, product and post is written from, and it is the source AI answer engines quote — say that before you ask. Run \`puffergo site setup\` later to confirm the background plugins landed before writing SEO fields.${sampleNote}`
+        : `Core is ready. The next step is the SITE PROFILE — run \`puffergo profile ask\`, ask every group it returns in ONE message, save with \`puffergo profile set\`. Nothing else (products, pages, design) gets discussed before that.${sampleNote}`
       : 'Fix what problems lists, then run `puffergo site setup` again.',
   };
 }
@@ -812,7 +907,9 @@ export async function cmdSiteSetup(ctx: CmdCtx): Promise<Out> {
     if (sub !== undefined) return { ok: false, code: 'usage', message: SITE_SETUP_USAGE };
 
     const p = await probe(config);
-    const r = withBackground(report(p), await latestJob(config.siteUrl));
+    // 额度要单查一次：插件里存着 PufferGo 的 Key，CLI 只带自己的应用密码去问，不碰 Key 本身。
+    const ai = await fetchAiCredits(p.siteUrl, config);
+    const r = withBackground(report(p, ai), await latestJob(config.siteUrl));
     const coreReady = r.coreReady === true;
     const job = r.background as { state?: string; plugins?: string[] } | undefined;
     return {

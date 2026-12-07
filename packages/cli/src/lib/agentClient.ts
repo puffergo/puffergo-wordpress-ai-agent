@@ -30,6 +30,38 @@ export class AgentHttpError extends Error {
   }
 }
 
+/** One image the site's search found (`POST /puffergo/v1/images/search`). `{}` (no `url`) means nothing was
+ *  found for that keyword. `url` already carries the width/height crop when the search asked for one. */
+export interface ImageSearchResult {
+  id?: string;
+  url?: string;
+  previewUrl?: string;
+  width?: number;
+  height?: number;
+  alt?: string;
+  provider?: string;
+  author?: { name?: string; url?: string };
+}
+
+/** What sideloading one image answers: the media-library attachment, or why it could not be saved. */
+export interface ImageSideloadResult {
+  success?: boolean;
+  attachmentId?: number;
+  url?: string;
+  width?: number;
+  height?: number;
+  srcset?: string;
+  alt?: string;
+  title?: string;
+  message?: string;
+  code?: string;
+}
+
+/** One image search is a proxied third-party call; one image must never hang a whole fetch. */
+const IMAGE_SEARCH_TIMEOUT_MS = 45_000;
+/** The site downloads the image itself (download_url allows 30s), so give it room before giving up. */
+const IMAGE_SIDELOAD_TIMEOUT_MS = 90_000;
+
 export class AgentClient {
   private readonly base: string;
   private readonly authHeader: string;
@@ -43,15 +75,32 @@ export class AgentClient {
     return this.cfg.siteUrl;
   }
 
-  private async call<T>(method: string, path: string, body?: unknown, base = this.base): Promise<T> {
-    const res = await fetch(`${base}${path}`, {
+  private async call<T>(
+    method: string,
+    path: string,
+    body?: unknown,
+    base = this.base,
+    timeoutMs?: number,
+  ): Promise<T> {
+    const init: Parameters<typeof fetch>[1] = {
       method,
       headers: {
         'Content-Type': 'application/json',
         Authorization: this.authHeader,
       },
       body: body === undefined ? undefined : JSON.stringify(body),
-    });
+      // Only the calls that ask for it carry a ceiling; everything else keeps the old no-timeout behaviour.
+      ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
+    };
+    let res: Response;
+    try {
+      res = await fetch(`${base}${path}`, init);
+    } catch (e) {
+      // A timed-out call is otherwise indistinguishable from a dropped connection; name the real cause.
+      if (timeoutMs && e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError'))
+        throw new Error(`timed out after ${Math.round(timeoutMs / 1000)}s`);
+      throw e;
+    }
     const text = await res.text();
     let json: unknown;
     try {
@@ -65,7 +114,7 @@ export class AgentClient {
 
   /** Readonly abilities run over GET. Core reads the raw `input` query param (no JSON decoding), so each
    *  field goes as `input[field]=value`; empty fields are left out. */
-  private read<T>(ability: string, input: Record<string, string | number | undefined> = {}): Promise<T> {
+  private read<T>(ability: string, input: Record<string, string | number | boolean | undefined> = {}): Promise<T> {
     const q = new URLSearchParams();
     for (const [k, v] of Object.entries(input)) {
       if (v !== undefined && v !== '') q.set(`input[${k}]`, String(v));
@@ -80,6 +129,25 @@ export class AgentClient {
 
   schema<T = unknown>(): Promise<T> {
     return this.read('get-product-schema');
+  }
+  /** 统计接入了没有：容器、同意、自己的库、最近一次自检，三种状态由插件判定。 */
+  analyticsStatus<T = unknown>(): Promise<T> {
+    return this.read('get-analytics-status');
+  }
+
+  /** 聚合数据（按事件/天/位置/渠道/产品 + 漏斗）。原始行不给 AI，给了它也读不完。 */
+  analyticsReport<T = unknown>(days: number): Promise<T> {
+    return this.read('get-analytics-report', { days });
+  }
+
+  /** 通用能力调用：能力名 + 入参，插件原样返回。只给"能力名本身就是协议"的命令用（如 site-ensure）。 */
+  ability<T = unknown>(name: string, input: unknown = {}): Promise<T> {
+    return this.write(name, input);
+  }
+
+  /** 写容器 ID 与留底开关，写完立刻自检；不带参数 = 只重跑自检。 */
+  analyticsSetup<T = unknown>(input: { mode?: 'gtm' | 'gtag'; gtm_id?: string; log_enabled?: boolean }): Promise<T> {
+    return this.write('setup-analytics', input);
   }
 
   /** Products are found through the generic find-posts ability, limited to the product type. */
@@ -99,6 +167,12 @@ export class AgentClient {
 
   getBlocks<T = unknown>(id: number, path?: string): Promise<T> {
     return this.read('get-blocks', { id, path });
+  }
+
+  /** The whole body in one read: every block with its path and its whole content (`markdown`, `html`, a
+   *  component's `data`…), the shape `pages insert` rebuilds a page from. */
+  getBlockContents<T = unknown>(id: number): Promise<T> {
+    return this.read('get-blocks', { id, full: true });
   }
 
   /** With `inPage`, the one block is previewed in place of that block on the post's own page. */
@@ -148,6 +222,31 @@ export class AgentClient {
     return this.write('update-body', input);
   }
 
+  /**
+   * One more block behind `after` (`'0'` = in front of the first), everything else left as it is. Unlike
+   * update-body this never has to name the blocks already on the page, so a page holding components the API
+   * cannot name is still editable.
+   */
+  insertBlock<T = unknown>(input: {
+    id: number;
+    after: string;
+    baseModified: string;
+    block: ContentBlock;
+  }): Promise<T> {
+    return this.write('insert-block', input);
+  }
+
+  /** The component library as this site lists it: one entry per component (`id`, `slug`, `title`, …). */
+  listComponents<T = unknown>(): Promise<T> {
+    return this.call('GET', '/components', undefined, this.puffergoBase);
+  }
+
+  /** One component's compiled template: `configTemplate` present means it is filled from data (`pages insert
+   *  --component`); a static one carries `processedHtml` instead. */
+  compiledComponent<T = unknown>(slug: string): Promise<T> {
+    return this.call('GET', `/components/compiled?slug=${encodeURIComponent(slug)}`, undefined, this.puffergoBase);
+  }
+
   getProduct<T = unknown>(id: number): Promise<T> {
     return this.read('get-product', { id });
   }
@@ -167,6 +266,63 @@ export class AgentClient {
 
   mediaLookup<T = unknown>(sha256: string): Promise<T> {
     return this.read('find-media', { sha256 });
+  }
+
+  /**
+   * Search ONE stock image for a keyword, through the site (`POST /puffergo/v1/images/search`, which proxies
+   * the provider and already crops to `width`×`height`). `{}` means nothing was found — try the next keyword.
+   */
+  searchImages(keyword: string, width?: number, height?: number): Promise<ImageSearchResult> {
+    return this.call(
+      'POST',
+      '/images/search',
+      { keyword, ...(width ? { width } : {}), ...(height ? { height } : {}) },
+      this.puffergoBase,
+      IMAGE_SEARCH_TIMEOUT_MS,
+    );
+  }
+
+  /**
+   * Download an outside image into the site's own media library (`POST /puffergo/v1/images/sideload`). The site
+   * requires `alt` and a `filename` of 2–60 lowercase letters/digits/hyphens; it only downloads from a fixed
+   * list of stock-image hosts. Answers the attachment (`attachmentId`, `url`) or fails with its reason.
+   */
+  sideloadImage(input: {
+    previewUrl: string;
+    filename: string;
+    alt: string;
+    title?: string;
+    postId?: number;
+    authorCredit?: string;
+  }): Promise<ImageSideloadResult> {
+    return this.call('POST', '/images/sideload', input, this.puffergoBase, IMAGE_SIDELOAD_TIMEOUT_MS);
+  }
+
+  /** One attachment by id, from core REST: a product gallery carries ids only, and a move needs the file. */
+  async mediaItem<T = { id: number; source_url: string; mime_type?: string; alt_text?: string }>(
+    id: number,
+  ): Promise<T> {
+    const url = `${this.cfg.siteUrl.replace(/\/+$/, '')}/wp-json/wp/v2/media/${id}`;
+    const res = await fetch(url, { headers: { Authorization: this.authHeader } });
+    const text = await res.text();
+    let json: unknown;
+    try {
+      json = text ? JSON.parse(text) : undefined;
+    } catch {
+      json = { code: 'invalid_json', message: text.slice(0, 300) };
+    }
+    if (!res.ok) throw new AgentHttpError(res.status, json);
+    return json as T;
+  }
+
+  /** Site title, tagline and static front page (the ability the migration needs; absent on old plugins). */
+  setSiteOptions<T = unknown>(input: {
+    title?: string;
+    tagline?: string;
+    frontPageId?: number;
+    flushRewrite?: boolean;
+  }): Promise<T> {
+    return this.write('set-site-options', input);
   }
 
   /** The site profile: brand, audience, trust data, keywords — what every generated page is written from. */
@@ -226,7 +382,9 @@ export class AgentClient {
   }
 
   /** 创建一次服务端 AI 建站编排（插件代理会注入可信画像/主题上下文）。 */
-  createBuild(body: Record<string, unknown>): Promise<{ success: boolean; buildId?: string; totalSections?: number; message?: string }> {
+  createBuild(
+    body: Record<string, unknown>,
+  ): Promise<{ success: boolean; buildId?: string; totalSections?: number; message?: string }> {
     return this.call('POST', '/builds', body, this.puffergoBase);
   }
 
@@ -238,6 +396,23 @@ export class AgentClient {
   /** 重试失败页。 */
   retryBuild(id: string): Promise<Record<string, any>> {
     return this.call('POST', `/builds/${encodeURIComponent(id)}/retry`, {}, this.puffergoBase);
+  }
+
+  /**
+   * 把一次 build 的产物落成 WordPress 页面（草稿）。
+   *
+   * 浏览器链路里这一步是前端做的：它先调 injectAlpineData() 把 config-only 组件的
+   * 模板+数据填成 html，再 POST /puffergo/v1/create-pages。CLI 拿不到浏览器里的那份 JS，
+   * 所以直接把 build 的原始 sections 交出去 —— 插件侧会自己注入（见 ai-site-builder.php
+   * 的 create_tailwind_page），保证两条链路落出来的页面结构一致。
+   */
+  createPages(body: Record<string, unknown>): Promise<Record<string, any>> {
+    return this.call('POST', '/create-pages', body, this.puffergoBase);
+  }
+
+  /** 发布页面（含把其中一页设为静态首页）。 */
+  publishPages(body: Record<string, unknown>): Promise<Record<string, any>> {
+    return this.call('POST', '/publish-pages', body, this.puffergoBase);
   }
 
   /** POST /wp/v2/media — outside the puffergo/v1 namespace, so bypasses `base`. */

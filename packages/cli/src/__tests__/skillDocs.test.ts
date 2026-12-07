@@ -55,3 +55,39 @@ describe('SKILL.md 两份共用的段落', () => {
     for (const skill of skills) expect(read(skill), skill).toContain('winget install OpenJS.NodeJS.LTS');
   });
 });
+
+describe('四个技能必须互相知道', () => {
+  const ALL = [
+    'puffergo-wordpress-deploy',
+    'puffergo-wordpress-content',
+    'puffergo-wordpress-products',
+    'puffergo-wordpress-analytics',
+  ];
+
+  it('每一份都有一节「四个技能各管什么」，内容完全一致', () => {
+    const blocks = ALL.map(skill => {
+      const doc = read(skill);
+      // 块到「四条规矩」的最后一条为止 —— 后面是各技能自己的开场白，不属于这一节。
+      const m = /\n## 四个技能各管什么[^\n]*\n([\s\S]*?半套做法比不答更糟[^\n]*)/.exec(doc);
+      expect(m, `${skill} 没有「三个技能各管什么」一节`).not.toBeNull();
+      return m![1]!.trim();
+    });
+    for (const [i, body] of blocks.entries()) expect(body, `${ALL[i]} 的互相说明和其它技能不一致`).toBe(blocks[0]);
+  });
+
+  it('每一份都点名了另外三个技能 —— 问到就要答得出', () => {
+    for (const skill of ALL) {
+      const doc = read(skill);
+      const block = /\n## 四个技能各管什么[^\n]*\n([\s\S]*?半套做法比不答更糟[^\n]*)/.exec(doc)![1]!;
+      for (const other of ALL.filter(s => s !== skill))
+        expect(block, `${skill} 没有提到 ${other}，客户一问就答不上来`).toContain(other);
+    }
+  });
+
+  it('建站只归 deploy：content 不再教怎么建站', () => {
+    const content = read('puffergo-wordpress-content');
+    // 允许「站没建好 → 去 deploy」这种路由句，但不允许再出现自己拼整站的步骤
+    expect(content).not.toMatch(/build fast[\s\S]{0,80}你自己建/);
+    expect(content).toContain('puffergo-wordpress-deploy');
+  });
+});

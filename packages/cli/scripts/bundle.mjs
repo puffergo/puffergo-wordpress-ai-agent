@@ -16,7 +16,12 @@ import { fileURLToPath } from 'node:url';
 
 const SKILL_NAME_PLACEHOLDER = '__PUFFERGO_SKILL_NAME__';
 import { hostNeutralViolations, describeViolations, skillMarkdownFiles } from '../src/lib/hostNeutral.ts';
-const SKILLS = ['puffergo-wordpress-products', 'puffergo-wordpress-content', 'puffergo-wordpress-deploy'];
+const SKILLS = [
+  'puffergo-wordpress-products',
+  'puffergo-wordpress-content',
+  'puffergo-wordpress-deploy',
+  'puffergo-wordpress-analytics',
+];
 /** Skills whose `silo view` needs the preview page bundle next to puffergo.mjs. */
 const PREVIEW_SKILLS = ['puffergo-wordpress-content'];
 
@@ -39,7 +44,8 @@ function stamp() {
   // Product version: this package's version internally, the repository root's version in the public repo
   // (where packages/cli is pinned to the npm release and its own version has no meaning to a customer).
   const version = internal === '0.1.0' ? (read(join(pkgRoot, 'package.json')) ?? internal) : internal;
-  const git = args => execFileSync('git', args, { cwd: pkgRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  const git = args =>
+    execFileSync('git', args, { cwd: pkgRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   try {
     const commit = git(['rev-parse', '--short=7', 'HEAD']);
     return `${version}+g${commit}`;
@@ -47,6 +53,7 @@ function stamp() {
     return `${version}+t${new Date().toISOString().replace(/[-:T]/g, '').slice(0, 12)}`;
   }
 }
+
 
 await build({
   entryPoints: [join(pkg, 'src', 'index.ts')],
@@ -90,7 +97,9 @@ for (const skill of PREVIEW_SKILLS)
     if (!existsSync(from)) continue; // preview.css is absent only if the page ever ships style-free
     copyFileSync(from, join(pkg, '..', '..', 'skills', skill, 'scripts', asset));
   }
-for (const skill of SKILLS) {
+/** 只有写内容区块的技能才需要 blocks 参考；统计技能不发这些。 */
+const BLOCK_SKILLS = SKILLS.filter(s => s !== 'puffergo-wordpress-analytics');
+for (const skill of BLOCK_SKILLS) {
   const dest = join(pkg, '..', '..', 'skills', skill, 'references', 'blocks');
   rmSync(dest, { recursive: true, force: true });
   cpSync(join(pkg, 'skill-refs', 'blocks'), dest, { recursive: true });
@@ -101,7 +110,9 @@ for (const skill of SKILLS) {
 // shared kernel may not. This runs last, so a violating build never reaches a Skill folder or the public repo.
 const neutralViolations = hostNeutralViolations(skillMarkdownFiles(join(pkg, '..', '..', 'skills')));
 if (neutralViolations.length) {
-  console.error(`\n✖ ${neutralViolations.length} host-specific reference(s) in the shared kernel:\n${describeViolations(neutralViolations)}`);
+  console.error(
+    `\n✖ ${neutralViolations.length} host-specific reference(s) in the shared kernel:\n${describeViolations(neutralViolations)}`,
+  );
   console.error('  Move it into a per-host shell, or rephrase it against `puffergo whereami`.');
   process.exit(1);
 }

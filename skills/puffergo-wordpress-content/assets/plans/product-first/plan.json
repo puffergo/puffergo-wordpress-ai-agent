@@ -1,0 +1,655 @@
+{
+  "planVersion": 1,
+  "setId": "product-first",
+  "name": "产品优先套系",
+  "description": "同一套制造业出海站点的另一套首页排法：品类、主推单品、型号清单三级在前，工厂与认证只做短背书。其余四页（关于、工厂参观、联系、感谢页）与标准套系共用。",
+  "suitableFor": "产品线多、型号清楚、产品实拍图拿得出手，买家一上来就带着具体型号或品类问价的工厂",
+  "notSuitableFor": "只做非标定制、没有现货型号、产品图靠网图或渲染图的工厂——首页会空，应选「证据优先」那套",
+  "menu": [
+    {
+      "title": "Home",
+      "path": "/"
+    },
+    {
+      "title": "Products",
+      "path": "/products",
+      "dynamic": "product-categories"
+    },
+    {
+      "title": "Solutions",
+      "path": "/solutions"
+    },
+    {
+      "title": "Case Studies",
+      "path": "/case-studies"
+    },
+    {
+      "title": "About Us",
+      "path": "/about",
+      "children": [
+        {
+          "title": "Company",
+          "path": "/about"
+        },
+        {
+          "title": "Factory Tour",
+          "path": "/factory-tour"
+        }
+      ]
+    },
+    {
+      "title": "Blog",
+      "path": "/blog"
+    },
+    {
+      "title": "Contact Us",
+      "path": "/contact"
+    }
+  ],
+  "footer": [
+    {
+      "title": "Products",
+      "path": "/products",
+      "links": [
+        {
+          "title": "All Products",
+          "path": "/products"
+        }
+      ]
+    },
+    {
+      "title": "Company",
+      "path": "/about",
+      "links": [
+        {
+          "title": "About Us",
+          "path": "/about"
+        },
+        {
+          "title": "Factory Tour",
+          "path": "/factory-tour"
+        },
+        {
+          "title": "Case Studies",
+          "path": "/case-studies"
+        },
+        {
+          "title": "Testimonials",
+          "path": "/testimonials"
+        },
+        {
+          "title": "Blog",
+          "path": "/blog"
+        }
+      ]
+    },
+    {
+      "title": "Support",
+      "path": "/support",
+      "links": [
+        {
+          "title": "Contact Us",
+          "path": "/contact"
+        },
+        {
+          "title": "Get a Quote",
+          "path": "/contact"
+        },
+        {
+          "title": "Privacy Policy",
+          "path": "/privacy-policy"
+        },
+        {
+          "title": "Terms of Service",
+          "path": "/terms"
+        }
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "key": "home",
+      "name": "Home",
+      "path": "/",
+      "pageType": "HOME_PAGE",
+      "purpose": "让带着明确采购需求的买家在三次滚动内找到型号、MOQ 与报价入口，而不是先读公司故事；适合同行比价、型号清楚、产品图拿得出手的工厂",
+      "sections": [
+        {
+          "name": "首屏：产品大图 + 定位",
+          "mode": "auto",
+          "templateId": "hero-split-with-image",
+          "background": "surface-base",
+          "purpose": "右侧一张主产品实拍大图（干净背景、单一主体，不要拼图拼贴）；左侧文案写「做什么零件/设备、给谁用」，不写「欢迎来到 XX 公司」。主按钮指向产品列表，不指向联系页——这类买家先要看货，不先要聊。首屏要正式、克制，宁可图大而少，不要多张小图凑热闹",
+          "length": "headline + 55 words + 2 CTAs",
+          "keywords": ["core", "long:0"],
+          "links": [
+            {
+              "to": "/products",
+              "anchor": "core"
+            }
+          ]
+        },
+        {
+          "name": "主推品类",
+          "mode": "auto",
+          "templateId": "product-category-bento-tiles",
+          "background": "surface-raised",
+          "purpose": "主推品类：6 个大类的名称与一句话界定，让买家三秒判断相关性；只给类目边界，不写具体型号，型号留到下面两块",
+          "length": "H2 + 60 words + 3 items",
+          "keywords": ["long:1"],
+          "links": [
+            {
+              "to": "/products",
+              "anchor": "long:1"
+            }
+          ]
+        },
+        {
+          "name": "主推爆款",
+          "mode": "auto",
+          "templateId": "product-spotlight-rail",
+          "background": "surface-base",
+          "purpose": "主推爆款：左侧一张主推产品大图，配 MOQ、交期与「获取报价」按钮；右侧竖排三条次选产品。MOQ 与交期必须是能兑现的数字，拿不到就写「按订单量确认」，不要编",
+          "length": "H2 + 60 words + 3 items",
+          "keywords": ["long:2"],
+          "links": [
+            {
+              "to": "/products",
+              "anchor": "long:2"
+            }
+          ]
+        },
+        {
+          "name": "型号直达",
+          "mode": "auto",
+          "templateId": "product-model-card-row",
+          "background": "surface-raised",
+          "purpose": "型号直达：4 张型号卡（图 + 名称 + 型号）。型号写法必须跟客户询价时用的一致（如 GM-20、X200），不要自创系列名——买家是拿型号来比价的",
+          "length": "H2 + 60 words + 3 items",
+          "keywords": ["long:3"],
+          "links": [
+            {
+              "to": "/products",
+              "anchor": "long:3"
+            }
+          ]
+        },
+        {
+          "name": "典型应用场景",
+          "mode": "auto",
+          "templateId": "scenario-bento-showcase",
+          "background": "surface-base",
+          "purpose": "典型应用场景：买家拿这些产品去做什么，按场景描述而非行业名（写「汽车零部件清洗线」而不是「汽车行业」）",
+          "length": "H2 + 60 words + 3 items",
+          "keywords": ["long:4"],
+          "links": [
+            {
+              "to": "/solutions",
+              "anchor": ""
+            }
+          ]
+        },
+        {
+          "name": "四个产品硬指标",
+          "mode": "auto",
+          "templateId": "feature-centered-2x2-grid",
+          "background": "surface-raised",
+          "purpose": "四个产品硬指标（精度 / 材质 / 公差 / 检测手段），每条给数字；不写「品质优良」「经验丰富」这类形容词——这一块是产品页的说服力来源",
+          "length": "H2 + 60 words + 3 items",
+          "keywords": ["long:5"],
+          "links": []
+        },
+        {
+          "name": "工厂实力数据",
+          "mode": "auto",
+          "templateId": "factory-tour-bento-metrics",
+          "background": "surface-dark",
+          "purpose": "厂房面积 / 产线数 / 年产能 / 车间实景，只留四项。产品优先的站工厂只做短背书，不展开讲历史",
+          "length": "H2 + 60 words + 3 items",
+          "keywords": [],
+          "links": [
+            {
+              "to": "/factory-tour",
+              "anchor": ""
+            }
+          ]
+        },
+        {
+          "name": "国际认证与发证机构",
+          "mode": "auto",
+          "templateId": "cert-grid",
+          "background": "surface-base",
+          "purpose": "国际认证与发证机构",
+          "length": "H2 + 60 words + 3 items",
+          "keywords": [],
+          "links": []
+        },
+        {
+          "name": "询盘→报价→打样→生产→交货",
+          "mode": "auto",
+          "templateId": "cooperation-process-simple-flow",
+          "background": "surface-raised",
+          "purpose": "询盘→报价→打样→生产→交货，每步给天数；买家最关心的是「多久能拿到样」和「多久能出货」",
+          "length": "H2 + 60 words + 3 items",
+          "keywords": [],
+          "links": [
+            {
+              "to": "/contact",
+              "anchor": ""
+            }
+          ]
+        },
+        {
+          "name": "全站 CTA",
+          "mode": "auto",
+          "templateId": "cta-justified-subtle-brand",
+          "background": "surface-brand",
+          "purpose": "全站共用 CTA 的唯一产出（其他页直接复用这一块）：响应承诺 + 获取报价。标题 12 个词以内，不要写只有首页成立的数字或产能描述",
+          "length": "H2 + 60 words + 3 items",
+          "keywords": [],
+          "links": [
+            {
+              "to": "/contact",
+              "anchor": "core"
+            }
+          ]
+        },
+        {
+          "name": "起订量、打样周期、付款方式、",
+          "mode": "auto",
+          "templateId": "faq-two-columns-with-centered-introduction",
+          "background": "surface-base",
+          "purpose": "起订量、打样周期、付款方式、认证与验厂、交期与物流这类询盘前的顾虑；每条给具体数字，不写「请联系我们」",
+          "length": "H2 + 35 words + 1 button",
+          "keywords": [],
+          "links": [
+            {
+              "to": "/contact",
+              "anchor": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "about",
+      "name": "About Us",
+      "path": "/about",
+      "pageType": "ABOUT_PAGE",
+      "purpose": "建立公司身份与长期可信度的软信任，不重复工厂参观页的产能与认证细节",
+      "sections": [
+        {
+          "name": "首屏：公司定位",
+          "mode": "auto",
+          "templateId": "hero-fullscreen-topleft",
+          "background": "surface-base",
+          "purpose": "公司核心定位宣言：一句话使命 + 工厂外观或团队全景",
+          "length": "headline + 55 words + 2 CTAs",
+          "keywords": ["core", "long:0"],
+          "links": [
+            {
+              "to": "/contact",
+              "anchor": "core"
+            }
+          ]
+        },
+        {
+          "name": "创立背景与能力",
+          "mode": "auto",
+          "templateId": "about-cinematic-image-story",
+          "background": "surface-raised",
+          "purpose": "创立背景 / 主营方向 / 核心服务能力",
+          "length": "H2 + 60 words + 3 items",
+          "keywords": ["long:1"],
+          "links": [
+            {
+              "to": "/products",
+              "anchor": "long:1"
+            }
+          ]
+        },
+        {
+          "name": "发展里程碑",
+          "mode": "auto",
+          "templateId": "vertical-alternating-spine",
+          "background": "surface-base",
+          "purpose": "发展里程碑：成立年份 / 首次出口 / 重要认证 / 厂区扩张",
+          "length": "H2 + 60 words + 3 items",
+          "keywords": ["long:2"],
+          "links": []
+        },
+        {
+          "name": "公司体量",
+          "mode": "auto",
+          "templateId": "stats-split-with-image",
+          "background": "surface-dark",
+          "purpose": "公司体量：已服务客户数 / 覆盖国家数 / 员工规模 / 成立年限（产量与合格率留给工厂参观页）",
+          "length": "H2 + 60 words + 3 items",
+          "keywords": ["long:3"],
+          "links": [
+            {
+              "to": "/factory-tour",
+              "anchor": "long:3"
+            }
+          ]
+        },
+        {
+          "name": "定制合作能力",
+          "mode": "auto",
+          "templateId": "oem-odm-path-comparison",
+          "background": "surface-base",
+          "purpose": "定制合作能力：定制维度 / 打样能力 / MOQ 范围",
+          "length": "H2 + 60 words + 3 items",
+          "keywords": ["long:4"],
+          "links": [
+            {
+              "to": "/products",
+              "anchor": "long:4"
+            }
+          ]
+        },
+        {
+          "name": "核心团队",
+          "mode": "auto",
+          "templateId": "team-grid-with-large-round-images",
+          "background": "surface-raised",
+          "purpose": "核心团队：成员 / 职位 / 背景简介",
+          "length": "H2 + 60 words + 3 items",
+          "keywords": ["long:5"],
+          "links": []
+        },
+        {
+          "name": "全站 CTA",
+          "mode": "auto",
+          "templateId": "cta-justified-subtle-brand",
+          "background": "surface-brand",
+          "purpose": "全站共用 CTA——复用首页那一块的产出，本页不单独生成；仅产出方失败时才兜底：响应承诺 + 获取报价",
+          "length": "H2 + 60 words + 3 items",
+          "keywords": [],
+          "links": [
+            {
+              "to": "/contact",
+              "anchor": "core"
+            }
+          ]
+        },
+        {
+          "name": "公司与合作层面的顾虑",
+          "mode": "auto",
+          "templateId": "faq-two-columns-with-centered-introduction",
+          "background": "surface-base",
+          "purpose": "公司与合作层面的顾虑：成立多久 / 能否安排验厂 / 首次合作怎么开始 / 出问题谁负责；不问起订量交期付款（那是首页与联系页的 FAQ）",
+          "length": "H2 + 35 words + 1 button",
+          "keywords": [],
+          "links": [
+            {
+              "to": "/factory-tour",
+              "anchor": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "factory-tour",
+      "name": "Factory Tour",
+      "path": "/factory-tour",
+      "pageType": "FACTORY_TOUR_PAGE",
+      "purpose": "用实拍、数据、沿革与认证形成完整的硬信任证据链；沿革只讲工厂（产线/设备/认证/产能的演进），公司商务史与团队故事留给关于页",
+      "sections": [
+        {
+          "name": "首屏：工厂全景",
+          "mode": "auto",
+          "templateId": "hero-simple-centered-bg-image",
+          "background": "surface-base",
+          "purpose": "工厂全景规模：航拍/厂区大图 + 一句话产能或规模",
+          "length": "headline + 55 words + 2 CTAs",
+          "keywords": ["core", "long:0"],
+          "links": [
+            {
+              "to": "/contact",
+              "anchor": "core"
+            }
+          ]
+        },
+        {
+          "name": "产线全流程实拍",
+          "mode": "auto",
+          "templateId": "factory-tour-parallax-timeline",
+          "background": "surface-raised",
+          "purpose": "产线全流程实拍：原料入库 → 加工 → 质检 → 包装 → 出货，每步配技术要点或产能数据",
+          "length": "H2 + 60 words + 3 items",
+          "keywords": ["long:1"],
+          "links": []
+        },
+        {
+          "name": "工厂实景视频",
+          "mode": "auto",
+          "templateId": "factory-preview-with-video",
+          "background": "surface-dark",
+          "purpose": "工厂实景视频：航拍与产线运转画面",
+          "length": "H2 + 60 words + 3 items",
+          "keywords": ["long:2"],
+          "links": []
+        },
+        {
+          "name": "质检体系",
+          "mode": "auto",
+          "templateId": "factory-tour-quality-evidence-chain",
+          "background": "surface-base",
+          "purpose": "质检体系：质检实验室 / 检测流程 / 出厂合格率 / 第三方检测机构",
+          "length": "H2 + 60 words + 3 items",
+          "keywords": ["long:3"],
+          "links": [
+            {
+              "to": "/contact",
+              "anchor": "long:3"
+            }
+          ]
+        },
+        {
+          "name": "生产能力数据",
+          "mode": "auto",
+          "templateId": "stats-with-background-image",
+          "background": "surface-raised",
+          "purpose": "生产能力数据：年产量 / 设备数量 / 出厂合格率 / 产线数（客户数与员工数属关于页，此处不重复）",
+          "length": "H2 + 60 words + 3 items",
+          "keywords": ["long:4"],
+          "links": [
+            {
+              "to": "/products",
+              "anchor": ""
+            }
+          ]
+        },
+        {
+          "name": "工厂沿革",
+          "mode": "auto",
+          "templateId": "vertical-alternating-spine",
+          "background": "surface-base",
+          "purpose": "工厂沿革：按时间排开 5–8 件大事，每件一个年份 + 一句话。取材建厂、产线扩建、关键设备引进、体系认证取得、自动化升级、产能提升，能落到具体产线、设备或产能数字上更好。画像里不足 5 件就按这家厂的行业与规模补足到 5 件（宁可补一条合理的占位，也不要留个只有两三行的空架子，客户自己会改）；多于 8 件只留最能证明产能与质量的，总数不超过 8。重心放在工厂本身怎么长起来的，公司商务史（融资、开分公司、拿下大客户）留给关于页",
+          "length": "H2 + 60 words + 3 items",
+          "keywords": ["long:5"],
+          "links": []
+        },
+        {
+          "name": "国际认证",
+          "mode": "auto",
+          "templateId": "cert-grid",
+          "background": "surface-raised",
+          "purpose": "国际认证：全部有效认证 / 发证机构 / 编号（质检体系的法律背书）",
+          "length": "H2 + 60 words + 3 items",
+          "keywords": [],
+          "links": []
+        },
+        {
+          "name": "全站 CTA",
+          "mode": "auto",
+          "templateId": "cta-justified-subtle-brand",
+          "background": "surface-brand",
+          "purpose": "全站共用 CTA——复用首页那一块的产出，本页不单独生成；仅产出方失败时才兜底：响应承诺 + 获取报价",
+          "length": "H2 + 60 words + 3 items",
+          "keywords": [],
+          "links": [
+            {
+              "to": "/contact",
+              "anchor": "core"
+            }
+          ]
+        },
+        {
+          "name": "参观与质控层面的顾虑",
+          "mode": "auto",
+          "templateId": "faq-two-columns-with-centered-introduction",
+          "background": "surface-base",
+          "purpose": "参观与质控层面的顾虑：能否实地或线上验厂 / 产能上限与旺季排期 / 质检在哪几道工序介入 / 认证覆盖哪些产品线；不问起订量交期付款（那是首页与联系页的 FAQ）",
+          "length": "H2 + 35 words + 1 button",
+          "keywords": [],
+          "links": [
+            {
+              "to": "/contact",
+              "anchor": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "contact",
+      "name": "Contact Us",
+      "path": "/contact",
+      "pageType": "CONTACT_PAGE",
+      "purpose": "以最短路径完成询盘提交，同时给犹豫者足够的核实材料与可预期的后续节奏",
+      "sections": [
+        {
+          "name": "首屏：询盘邀请",
+          "mode": "auto",
+          "templateId": "hero-centered-with-assurance-strip",
+          "background": "surface-dark",
+          "purpose": "询盘邀请 + 首屏一次讲完全部信任承诺。承诺条四格固定讲这四件事：多久有人工回复（给具体小时数）/ 图纸与需求保密（写明仅用于报价、可签 NDA）/ 已出口国家数或服务客户数 / 手上的体系认证。这四件事只在这里讲，下面的表单区不再重复",
+          "length": "headline + 55 words + 2 CTAs",
+          "keywords": ["core", "long:0"],
+          "links": [
+            {
+              "to": "/factory-tour",
+              "anchor": "long:0"
+            }
+          ]
+        },
+        {
+          "name": "询盘表单",
+          "mode": "auto",
+          "templateId": "contact-form-with-info",
+          "background": "surface-base",
+          "purpose": "询盘表单：字段精简聚焦需求描述，右侧邮箱 / WhatsApp / 微信 / 电话与响应承诺",
+          "length": "H2 + 60 words + 3 items",
+          "keywords": ["long:1"],
+          "links": []
+        },
+        {
+          "name": "提交询盘之后会发生什么",
+          "mode": "auto",
+          "templateId": "cooperation-process-simple-flow",
+          "background": "surface-raised",
+          "purpose": "提交询盘之后会发生什么：只讲从「表单提交」到「拿到正式报价」这一段的响应节奏——多久收到人工回复、谁来对接、需要买家补哪些信息（图纸/材质/数量/目的港）、多久出报价、打样怎么安排。每步给一个可承诺的时间。不讲从选型到量产的完整合作流程，那是首页的合作流程区块；也不讲生产与质检工序，那是工厂实景页",
+          "length": "H2 + 60 words + 3 items",
+          "keywords": ["long:2"],
+          "links": [
+            {
+              "to": "/products",
+              "anchor": "long:2"
+            }
+          ]
+        },
+        {
+          "name": "地址核实",
+          "mode": "auto",
+          "templateId": "map-tabbed-multi-location",
+          "background": "surface-base",
+          "purpose": "地址核实：公司注册地与工厂厂址分别列出，各带一句「这里负责什么」和 2–4 条现场参数（建筑面积 / 在岗人数 / 产线数 / 最近港口或机场与车程）。画像里只有一个地址就只填一条，别把同一个地址拆成两条充数",
+          "length": "H2 + 60 words + 3 items",
+          "keywords": ["long:3"],
+          "links": [
+            {
+              "to": "/factory-tour",
+              "anchor": ""
+            }
+          ]
+        },
+        {
+          "name": "快速信任背书",
+          "mode": "auto",
+          "templateId": "logo-marquee",
+          "background": "surface-raised",
+          "purpose": "快速信任背书：合作客户品牌墙（不重复讲响应速度与客户数，那是首屏已给的）",
+          "length": "H2 + 60 words + 3 items",
+          "keywords": [],
+          "links": []
+        },
+        {
+          "name": "下单前的商务顾虑",
+          "mode": "auto",
+          "templateId": "faq-two-columns-with-centered-introduction",
+          "background": "surface-base",
+          "purpose": "下单前的商务顾虑：样品怎么申请、样品费与打样周期 / 起订量是多少、能不能试单 / 支持哪些付款方式与账期 / 批量交期与旺季排期 / 支持哪些贸易术语与运输方式。不问验厂、产能上限、质检工序、认证覆盖范围（那是工厂实景页的 FAQ），也不问公司历史与团队（那是关于页的 FAQ）",
+          "length": "H2 + 35 words + 1 button",
+          "keywords": ["long:4"],
+          "links": [
+            {
+              "to": "/products",
+              "anchor": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "thank-you",
+      "name": "Thank You",
+      "path": "/thank-you",
+      "pageType": "THANK_YOU_PAGE",
+      "purpose": "确认询盘已收到、明确等待预期、消除等待焦虑",
+      "sections": [
+        {
+          "name": "感谢并确认询盘已收到",
+          "mode": "auto",
+          "templateId": "hero-confirmation-check",
+          "background": "surface-base",
+          "purpose": "感谢并确认询盘已收到，一句话给出人工回复的时限（具体小时数，不写「尽快」）。两个按钮的文案：主按钮写成「浏览产品目录」，次按钮写成「看看我们的工厂」。**禁止出现「提交询盘 / 获取报价」这类转化文案**（买家刚提交完，再推一次像系统出错），也禁止写「查看你的询盘确认」这类指向本页自身、点了什么也不会发生的动作。眉标写成「询盘已收到」这类确认语，不要写成推销语。",
+          "length": "headline + 55 words + 2 CTAs",
+          "keywords": [],
+          "links": [
+            {
+              "to": "/products",
+              "anchor": ""
+            },
+            {
+              "to": "/factory-tour",
+              "anchor": ""
+            }
+          ]
+        },
+        {
+          "name": "接下来 24 小时会发生什么",
+          "mode": "auto",
+          "templateId": "status-track-with-direct-channels",
+          "background": "surface-raised",
+          "purpose": "接下来 24 小时会发生什么：三到四步，每步一个具体时间刻度。第一步固定是「你的询盘已送达」（渲染成已完成），后面依次是谁来读它、多久给出书面回复、以及再往后打样与下一步怎么排。只讲从提交到收到回复这一段，不讲从选型到量产的完整合作流程（那是首页），也不讲生产与质检工序（那是工厂实景页）。下方直连通道填画像里真实存在的 WhatsApp / 微信 / 邮箱，画像里没有的渠道整条不写，不要编账号。",
+          "length": "H2 + 60 words + 3 items",
+          "keywords": [],
+          "links": []
+        },
+        {
+          "name": "「我提交之后」的疑问",
+          "mode": "auto",
+          "templateId": "faq-two-columns-with-centered-introduction",
+          "background": "surface-base",
+          "purpose": "「我提交之后」的疑问：多久能收到回复、谁会联系我（销售还是工程师）、要不要现在就把图纸/材质/数量/目的港准备好、提交完想改需求或补充资料怎么办、报价里会包含哪些内容。全部围绕已提交之后，禁止出现推动再次询盘或报价的措辞。不问起订量、交期、付款方式、样品、贸易术语（那是首页与联系页的 FAQ），不问验厂、产能排期、质检工序、认证覆盖（那是工厂实景页的 FAQ），不问公司历史与团队（那是关于页的 FAQ）",
+          "length": "H2 + 35 words + 1 button",
+          "keywords": [],
+          "links": []
+        }
+      ]
+    }
+  ]
+}

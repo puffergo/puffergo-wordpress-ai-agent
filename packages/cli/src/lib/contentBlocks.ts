@@ -75,7 +75,9 @@ export async function blocksFromFiles(
   c: AgentClient,
   ctx: CmdCtx,
   files: string[],
-  componentData: (file: string) => Promise<{ component?: string; data: unknown; uploaded: string[] }>,
+  componentData: (
+    file: string,
+  ) => Promise<{ component?: string; data: unknown; blockStyle?: unknown; uploaded: string[] }>,
 ): Promise<{ blocks: ContentBlock[]; uploaded: string[] }> {
   const cache = await readUploadsCache(ctx.dir, c.siteUrl);
   const uploaded: string[] = [];
@@ -91,6 +93,7 @@ export async function blocksFromFiles(
           type: 'config',
           component: String(cf.component ?? ''),
           data: (cf.data ?? {}) as Record<string, unknown>,
+          ...(cf.blockStyle ? { blockStyle: cf.blockStyle } : {}),
         });
         continue;
       }
@@ -148,6 +151,58 @@ export async function blockWarnings(dir: string, files: string[], blocks: Conten
   return out;
 }
 
+/**
+ * The block `pages insert` adds, from the file it is written in: a `.json` component file (its data, the images
+ * in it uploaded — or none, for the component's own default data), or a `.html` section. A `.json` file holds
+ * the shape `pages get` saves, `{component, guide, schema, data}`; the command's `--component` names the
+ * component when no file is given at all.
+ */
+export async function insertedBlock(
+  c: AgentClient,
+  ctx: CmdCtx,
+  component: string | undefined,
+  componentFile: string | undefined,
+  htmlFile: string | undefined,
+  componentData: (
+    file: string,
+  ) => Promise<{ data: unknown; blockStyle?: unknown; uploaded: string[]; warnings: unknown[] }>,
+): Promise<
+  | { block: ContentBlock; uploaded: string[]; warnings: unknown[] }
+  | { ok: false; code: string; fix: string; message: string }
+> {
+  if (component) {
+    if (!componentFile) return { block: { type: 'config', component, data: {} }, uploaded: [], warnings: [] };
+    const [file] = await blockFiles(ctx.dir, [componentFile]);
+    if (suffixOf(file!) !== '.json')
+      return {
+        ok: false,
+        code: 'format',
+        fix: 'ai',
+        message: `--data ${componentFile} must be a component file (.json, the shape \`pages get\` saves: {"component", "data": {…}}). Leave --data out to use the component's own default data.`,
+      };
+    const { data, blockStyle, uploaded, warnings } = await componentData(file!);
+    return {
+      block: {
+        type: 'config',
+        component,
+        data: (data ?? {}) as Record<string, unknown>,
+        ...(blockStyle ? { blockStyle } : {}),
+      },
+      uploaded,
+      warnings,
+    };
+  }
+  const [file] = await blockFiles(ctx.dir, [htmlFile!]);
+  if (suffixOf(file!) === '.md')
+    return {
+      ok: false,
+      code: 'format',
+      fix: 'ai',
+      message: `--html ${htmlFile} is body text (.md). To add body text to a page, insert a .html section instead.`,
+    };
+  const { blocks, uploaded } = await blocksFromFiles(c, ctx, [file!], componentData);
+  return { block: blocks[0]!, uploaded, warnings: await blockWarnings(ctx.dir, [file!], blocks) };
+}
 /**
  * Names block errors by their file: the plugin reports them at `blocks[i].markdown`, and the AI edits files.
  */

@@ -14,7 +14,7 @@
 **上面这张表是「一个区块长什么样」，不是「你要写什么文件」——两边的入口不一样，别混：**
 
 - **产品详情**：一个产品 JSON 文件里的 `detail.blocks` 数组，元素就是上表的形状。`image`、`video` **只在这里能用**。
-- **文章、案例、页面**：一个文件夹里的多个文件，文件名的顺序就是区块的顺序。只有三种后缀：`.md` 是正文（`prose`）、`.html` 是版式（`static`）、`.json` 只放配置型组件，形状必须是 `pages get` 存下来的 `{component, guide, schema, data}`。把 `{"type": "video"}` 这样的区块形状写进文件夹里的 `.json`，会被拒：`must keep the shape \`get\` saved`。这里要图片就在 `.md` 里写 `![说明](images/…)`，要视频就在 `.md` 里单独一行写裸链接，都见 `prose.md`。
+- **文章、案例、页面**：一个文件夹里的多个文件，文件名的顺序就是区块的顺序。只有三种后缀：`.md` 是正文（`prose`）、`.html` 是版式（`static`）、`.json` 只放配置型组件，形状是 `{component, data}`（组件 id 从 `pages components` 里挑；`pages get` 存下来的那种还多带 `guide`、`schema`，直接改 `data` 再送去即可）。把 `{"type": "video"}` 这样的区块形状写进文件夹里的 `.json`，会被拒：`must name a component and carry its data`。这里要图片就在 `.md` 里写 `![说明](images/…)`，要视频就在 `.md` 里单独一行写裸链接，都见 `prose.md`。
 
 - 能对区块做哪些操作（新建、改、加、挪、删），看各技能的 SKILL.md。
 - `native` 的 `name`、`text` 只是告诉你这块是什么、写了什么，方便认出来；`raw` 一个字都不要改。客户要改这类区块里的内容，请他在 WordPress 编辑器里改。
@@ -23,7 +23,7 @@
 - 产品详情里新加的 `image`、`video` 推送后读回来就是 `native`，这是正常的。
 - 客户有视频文件（不是链接）：脚本不上传视频，请他先传到 YouTube，把链接给你再放进去。
 - 产品详情能用哪些组件、哪些原生区块，以 `products schema` 里的 `blocks` 为准。
-- 轮播、表单、弹窗这类交互，静态区块做不了，告诉客户可以在 WordPress 编辑器里加现成的组件。
+- 轮播、表单、手风琴、跟随光标的动效这类**要 JavaScript 才动**的效果，`.html` 静态区块做不了（写了 `<script>`、`<style>`、`x-data` 会被校验拒掉）。它们只能来自组件库：`puffergo pages components --kind config` 找到组件，再用 `puffergo pages insert <id> after <路径> --component <组件 id>` 插进页面。静态区块的 `x-data` 报错不是让你改写法，是提示你该走组件那条路。
 
 ## 配置型组件
 

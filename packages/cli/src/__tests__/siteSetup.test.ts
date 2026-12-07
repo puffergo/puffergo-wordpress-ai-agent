@@ -42,6 +42,10 @@ interface Answers {
   theme?: string | null;
   /** `POST /puffergo/v1/setup` answer; defaults to "theme activated, urls updated". */
   setup?: { status: number; body?: unknown };
+  /** PufferGo's own "whose site is this" answer; omit for a plugin too old to have the endpoint. */
+  readiness?: Record<string, unknown>;
+  /** 已发布页面数（x-wp-total 头）—— 只用于展示，不参与新站老站判断。 */
+  pages?: number;
   install?: Array<{ url: string; body: unknown }>; // recorded POST bodies
 }
 
@@ -102,6 +106,17 @@ function stubEndpoints(a: Answers) {
       return new Response(JSON.stringify(wantsCaps && a.meCaps ? { id: 1, capabilities: a.meCaps } : { id: 1 }), {
         status: 200,
       });
+    }
+    if (url.includes('/wp/v2/pages?status=publish')) {
+      return new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { 'x-wp-total': String(a.pages ?? 0) },
+      });
+    }
+    if (url.includes('/puffergo/v1/sample-data/status')) {
+      const rd = a.readiness;
+      if (rd === undefined) return new Response(JSON.stringify({ code: 'rest_no_route' }), { status: 404 });
+      return new Response(JSON.stringify({ imported: false, counts: {}, site_readiness: rd }), { status: 200 });
     }
     if (url.includes('/puffergo/v1/plugin-setup/config')) {
       const c = a.catalog ?? { status: 404, body: { code: 'rest_no_route' } };
@@ -282,6 +297,101 @@ describe('puffergo site setup (probe)', () => {
     const out = (await cmdSiteSetup(ctx(dir))) as Record<string, unknown>;
     expect(out).toMatchObject({ ok: true, ready: false });
     expect(JSON.stringify(out.problems)).toContain('update the PufferGo plugin');
+  });
+});
+
+describe('新站还是老站：只问插件，不数页面', () => {
+  // 样板导入会让页面数立刻超过任何阈值。如果 CLI 自己数页面，客户刚建好的新站会被判成"在跑的站"，
+  // 于是 content 技能劝他"先去测试站做"。判据只能有一份，放在插件里。
+  const siteAgeOf = (out: unknown) => (out as { siteAge: { state: string; note: string } }).siteAge;
+
+  it('装了样板数据（案例/产品/首页都在）也算新站 —— 页数不是判据', async () => {
+    const dir = await workdir();
+    stubEndpoints({
+      ...READY,
+      pages: 47, // 样板导入了首页/关于/联系，加上产品/方案/案例，页数远超任何阈值
+      readiness: {
+        is_fresh: false, // 样板算内容，所以它说 false —— 正是不能拿它判断的原因
+        has_own_content: false,
+        own_page_count: 0,
+        own_post_count: 0,
+      },
+    });
+    const out = siteAgeOf(await cmdSiteSetup(ctx(dir)));
+    expect(out.state).toBe('fresh');
+    expect(out.note).toContain('样板'); // 说清楚为什么页数多但还是新站
+    expect(out.note).not.toContain('建议在测试站上建');
+  });
+
+  it('客户自己有内容 → 老站，先提醒别在生产站上跑', async () => {
+    const dir = await workdir();
+    stubEndpoints({
+      ...READY,
+      pages: 12,
+      readiness: { has_own_content: true, own_page_count: 9, own_post_count: 2 },
+    });
+    const out = siteAgeOf(await cmdSiteSetup(ctx(dir)));
+    expect(out.state).toBe('live');
+    expect(out.note).toContain('9 个页面');
+    expect(out.note).toContain('2 篇文章');
+  });
+
+  it('样板还在但客户已经自己写了内容 → 老站', async () => {
+    const dir = await workdir();
+    stubEndpoints({
+      ...READY,
+      pages: 40,
+      readiness: { has_own_content: true, own_page_count: 3, own_post_count: 1 },
+    });
+    const out = siteAgeOf(await cmdSiteSetup(ctx(dir)));
+    expect(out.state).toBe('live');
+    expect(out.note).toContain('3 个页面');
+  });
+
+  it('阶段标记 sample_imported → 新站（页数再多也一样）', async () => {
+    const dir = await workdir();
+    stubEndpoints({ ...READY, pages: 60, readiness: { stage: 'sample_imported', has_own_content: false } });
+    const out = siteAgeOf(await cmdSiteSetup(ctx(dir)));
+    expect(out.state).toBe('fresh');
+    expect((out as unknown as { stage: string }).stage).toBe('sample_imported');
+  });
+
+  it('阶段标记 ai_built → 新站：PufferGo 建的页面不算客户内容', async () => {
+    const dir = await workdir();
+    stubEndpoints({ ...READY, pages: 6, readiness: { stage: 'ai_built', has_own_content: false } });
+    const out = siteAgeOf(await cmdSiteSetup(ctx(dir)));
+    expect(out.state).toBe('fresh');
+    expect(out.note).toContain('PufferGo');
+  });
+
+  it('阶段标记 live → 老站，优先于页数判断', async () => {
+    const dir = await workdir();
+    stubEndpoints({ ...READY, pages: 2, readiness: { stage: 'live', has_own_content: true, own_page_count: 1 } });
+    const out = siteAgeOf(await cmdSiteSetup(ctx(dir)));
+    expect(out.state).toBe('live');
+  });
+
+  it('has_own_content 但阶段还是 ai_built（插件会把它推进成 live）→ 按老站', async () => {
+    const dir = await workdir();
+    stubEndpoints({ ...READY, pages: 5, readiness: { stage: 'ai_built', has_own_content: false } });
+    const out = siteAgeOf(await cmdSiteSetup(ctx(dir)));
+    expect(out.state).toBe('fresh'); // 没有自有内容就是新站
+  });
+
+  it('阶段标记优先于 is_fresh —— is_fresh 会把样板算成内容', async () => {
+    const dir = await workdir();
+    // is_fresh=false 但阶段说还是样板：必须判新站
+    stubEndpoints({ ...READY, pages: 47, readiness: { stage: 'sample_imported', is_fresh: false } });
+    const out = siteAgeOf(await cmdSiteSetup(ctx(dir)));
+    expect(out.state).toBe('fresh');
+  });
+
+  it('插件没有这个接口 → 不下结论，也不许拿页数猜', async () => {
+    const dir = await workdir();
+    stubEndpoints({ ...READY, pages: 40 }); // 没有 readiness，页面很多
+    const out = siteAgeOf(await cmdSiteSetup(ctx(dir)));
+    expect(out.state).toBe('unknown');
+    expect(out.note).toContain('不要拿页面数猜');
   });
 });
 

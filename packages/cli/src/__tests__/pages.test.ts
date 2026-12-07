@@ -12,9 +12,19 @@ vi.mock('../lib/siteCmd', async orig => ({
 }));
 process.env.PUFFERGO_NO_BROWSER = '1';
 
-const { cmdPreview, cmdBlocks, cmdGet, cmdReplace, cmdCreate, cmdSeo, cmdPageCategories } = await import(
-  '../lib/pagesCmd'
-);
+const {
+  cmdPreview,
+  cmdBlocks,
+  cmdGet,
+  cmdReplace,
+  cmdInsert,
+  cmdRestore,
+  cmdCreate,
+  cmdSeo,
+  cmdPageCategories,
+  cmdComponents,
+  cmdScaffold,
+} = await import('../lib/pagesCmd');
 const { blockFiles } = await import('../lib/contentBlocks');
 const { localImageRefs } = await import('../lib/htmlImages');
 const { localMarkdownImageRefs } = await import('../lib/markdownImages');
@@ -772,5 +782,452 @@ describe('pages categories', () => {
     expect(await cmdSeo(ctx(dir, ['9'], {}))).toMatchObject({ categories: ['gate'] });
     expect(await cmdSeo(ctx(dir, ['9'], { category: 'valves' }))).toMatchObject({ categories: ['valves'] });
     expect(updateSeo).toHaveBeenCalledWith(expect.objectContaining({ categories: ['valves'] }));
+  });
+});
+
+describe('pages insert', () => {
+  /** A page as two reads of it: the checked summary, and the whole body (what `pages insert` rebuilds from). */
+  const page = (status = 'draft') => ({
+    siteUrl: SITE,
+    getBlocks: async () => ({ ...post(status, 'T1'), blocks: [] }),
+    getBlockContents: async () => ({
+      ...post(status, 'T1'),
+      blocks: [
+        { path: '1', kind: 'static', html: '<section>hero</section>', scopeId: 's-hero' },
+        { path: '2', kind: 'config', component: 'logos', data: { heading: 'Trusted' } },
+        { path: '3', kind: 'static', html: '<section>cta</section>', scopeId: 's-cta' },
+      ],
+    }),
+  });
+  const saved = async (dir: string, backup: unknown) =>
+    JSON.parse(await readFile(join(dir, backup as string), 'utf8')) as { baseModified: string; blocks: unknown[] };
+
+  it('a component with no data file goes in at its path, everything else kept as it was', async () => {
+    const dir = await workdir();
+    const insertBlock = vi.fn(async () => ({ ...post('draft', 'T2'), blocks: 4, added: ['2'], revision: true }));
+    const updateBody = vi.fn();
+    const replaceBlock = vi.fn();
+    fake.current = { ...page(), insertBlock, updateBody, replaceBlock } as unknown as AgentClient;
+
+    const out = await cmdInsert(ctx(dir, ['5', 'after', '1'], { component: 'feature-grid' }));
+    expect(out).toMatchObject({ ok: true, path: '2', after: '1', backup: expect.stringContaining('pages/5/body-') });
+    // One block in: the page's own blocks are never rebuilt, so nothing else can shift or be renamed.
+    expect(insertBlock).toHaveBeenCalledWith({
+      id: 5,
+      after: '1',
+      baseModified: 'T1',
+      block: { type: 'config', component: 'feature-grid', data: {} },
+    });
+    expect(updateBody).not.toHaveBeenCalled();
+    // The page as it was, kept for `pages restore` if the customer changes their mind.
+    const kept = await saved(dir, out.backup);
+    expect(kept.baseModified).toBe('T1');
+    expect(kept.blocks).toHaveLength(3);
+    expect(kept.blocks[1]).toEqual({ type: 'config', component: 'logos', data: { heading: 'Trusted' } });
+  });
+
+  it('with no position given it goes after the last block', async () => {
+    const dir = await workdir();
+    const insertBlock = vi.fn(async () => ({ ...post('draft', 'T2'), blocks: 4, added: ['4'] }));
+    fake.current = { ...page(), insertBlock, updateBody: vi.fn() } as unknown as AgentClient;
+    expect(await cmdInsert(ctx(dir, ['5'], { component: 'cta-band' }))).toMatchObject({ ok: true, path: '4' });
+    expect(insertBlock).toHaveBeenCalledWith({
+      id: 5,
+      after: '3',
+      baseModified: 'T1',
+      block: { type: 'config', component: 'cta-band', data: {} },
+    });
+  });
+
+  it('after a block of the same kind, it takes that block’s place (换掉这一块) with the one-block write', async () => {
+    const dir = await workdir();
+    await writeFile(join(dir, 'new-cta.html'), '<section>new cta</section>');
+    const updateBody = vi.fn();
+    const replaceBlock = vi.fn(async () => ({ ...post('draft', 'T2'), blocks: 3, revision: true }));
+    fake.current = { ...page(), updateBody, replaceBlock } as unknown as AgentClient;
+
+    const out = await cmdInsert(ctx(dir, ['5', 'after', '3'], { html: 'new-cta.html' }));
+    expect(out).toMatchObject({ ok: true, path: '3', pathAfter: '4', replaced: 'static' });
+    expect(replaceBlock).toHaveBeenCalledWith({
+      id: 5,
+      path: '3',
+      block: { type: 'static', html: '<section>new cta</section>' },
+      baseModified: 'T1',
+    });
+    expect(updateBody).not.toHaveBeenCalled();
+  });
+
+  it('a --data file gives the component its data, and the component named by --component wins', async () => {
+    const dir = await workdir();
+    await mkdir(join(dir, 'pages/home'), { recursive: true });
+    await writeFile(
+      join(dir, 'pages/home/faq.json'),
+      JSON.stringify({ component: 'something-else', data: { title: 'FAQ', faqs: [{ q: 'Why?' }] } }),
+    );
+    const insertBlock = vi.fn(async () => ({ ...post('draft', 'T2'), blocks: 4, added: ['4'] }));
+    fake.current = {
+      ...page(),
+      insertBlock,
+      updateBody: vi.fn(),
+      mediaLookup: async () => ({ found: true, mediaId: 7, url: 'u' }),
+    } as unknown as AgentClient;
+    const made = await cmdInsert(ctx(dir, ['5', 'last'], { component: 'faq', data: 'pages/home/faq.json' }));
+    expect(made).toMatchObject({ ok: true, path: '4' });
+    expect(insertBlock).toHaveBeenCalledWith({
+      id: 5,
+      after: '3',
+      baseModified: 'T1',
+      block: { type: 'config', component: 'faq', data: { title: 'FAQ', faqs: [{ q: 'Why?' }] } },
+    });
+  });
+
+  it('--html adds a section, and body text is not one', async () => {
+    const dir = await workdir();
+    await writeFile(join(dir, 'cta.html'), '<section class="max-w-canvas"><p>Talk to us</p></section>');
+    const updateBody = vi.fn(async () => ({ ...post('draft', 'T2'), blocks: 4 }));
+    const replaceBlock = vi.fn(async () => ({ ...post('draft', 'T2'), blocks: 4 }));
+    fake.current = { ...page(), updateBody, replaceBlock } as unknown as AgentClient;
+    // After a section, a section replaces it in place (`换掉这一块`), through the one-block write.
+    expect(await cmdInsert(ctx(dir, ['5', 'after', '1'], { html: 'cta.html' }))).toMatchObject({
+      ok: true,
+      path: '1',
+      replaced: 'static',
+    });
+    expect(replaceBlock).toHaveBeenCalledWith(expect.objectContaining({ path: '1' }));
+    // After a component it is a section in its own place: one block in, the page's own blocks untouched.
+    const insertBlock = vi.fn(async () => ({ ...post('draft', 'T2'), blocks: 4, added: ['3'] }));
+    fake.current = { ...page(), updateBody, replaceBlock, insertBlock } as unknown as AgentClient;
+    expect(await cmdInsert(ctx(dir, ['5', 'after', '2'], { html: 'cta.html' }))).toMatchObject({
+      ok: true,
+      path: '3',
+      after: '2',
+    });
+    expect(insertBlock).toHaveBeenCalledWith({
+      id: 5,
+      after: '2',
+      baseModified: 'T1',
+      block: { type: 'static', html: '<section class="max-w-canvas"><p>Talk to us</p></section>' },
+    });
+    expect(updateBody).not.toHaveBeenCalled();
+
+    await writeFile(join(dir, 'body.md'), 'Some words.');
+    expect(await cmdInsert(ctx(dir, ['5'], { html: 'body.md' }))).toMatchObject({ ok: false, code: 'format' });
+    expect(insertBlock).toHaveBeenCalledTimes(1);
+  });
+
+  it('a component the site no longer names does not block the insert', async () => {
+    // The page's own blocks are never rebuilt, so they never have to be nameable — the old whole-body write
+    // refused this page outright.
+    const dir = await workdir();
+    const insertBlock = vi.fn(async () => ({ ...post('draft', 'T2'), blocks: 3, added: ['3'] }));
+    const updateBody = vi.fn();
+    fake.current = {
+      ...page(),
+      insertBlock,
+      updateBody,
+      getBlockContents: async () => ({
+        ...post('draft', 'T1'),
+        blocks: [
+          { path: '1', kind: 'static', html: 'x', scopeId: 's' },
+          { path: '2', kind: 'config', component: '', data: { heading: 'old' } },
+        ],
+      }),
+    } as unknown as AgentClient;
+    expect(await cmdInsert(ctx(dir, ['5'], { component: 'faq' }))).toMatchObject({ ok: true, path: '3' });
+    expect(insertBlock).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 5, after: '2', block: { type: 'config', component: 'faq', data: {} } }),
+    );
+    expect(updateBody).not.toHaveBeenCalled();
+  });
+
+  it('a published page is left alone until the customer agrees', async () => {
+    const dir = await workdir();
+    const insertBlock = vi.fn(async () => ({ ...post('publish', 'T2'), blocks: 4, added: ['4'] }));
+    fake.current = { ...page('publish'), insertBlock, updateBody: vi.fn() } as unknown as AgentClient;
+    expect(await cmdInsert(ctx(dir, ['5'], { component: 'faq' }))).toMatchObject({
+      ok: false,
+      code: 'live_locked',
+    });
+    expect(insertBlock).not.toHaveBeenCalled();
+
+    await writeFile(join(dir, 'faq.json'), JSON.stringify({ component: 'faq', data: {} }));
+    expect(await cmdInsert(ctx(dir, ['5'], { component: 'faq', 'customer-said': '首页加个 FAQ' }))).toMatchObject({
+      ok: true,
+      note: expect.stringContaining('live'),
+    });
+    expect(insertBlock).toHaveBeenCalledTimes(1);
+  });
+
+  it('a nested path or an unknown one is refused with the paths that work', async () => {
+    const dir = await workdir();
+    const updateBody = vi.fn();
+    fake.current = {
+      ...page(),
+      updateBody,
+      getBlockContents: async () => ({
+        ...post('draft', 'T1'),
+        blocks: [
+          { path: '1', kind: 'static', html: 'x', innerBlocks: [{ path: '1.1', kind: 'static', html: 'a' }] },
+          { path: '2', kind: 'config', component: 'logos' },
+        ],
+      }),
+    } as unknown as AgentClient;
+    expect(await cmdInsert(ctx(dir, ['5', 'after', '7'], { component: 'faq' }))).toMatchObject({
+      ok: false,
+      code: 'bad_position',
+      paths: ['1', '2'],
+    });
+    expect(await cmdInsert(ctx(dir, ['5', 'after', '1'], { component: 'faq' }))).toMatchObject({
+      ok: false,
+      code: 'bad_position',
+    });
+    expect(updateBody).not.toHaveBeenCalled();
+  });
+
+  it('a page edited meanwhile is a conflict: read it again, then redo the insert', async () => {
+    const dir = await workdir();
+    fake.current = {
+      ...page(),
+      insertBlock: async () => {
+        throw new AgentHttpError(409, { code: 'conflict', message: 'changed' });
+      },
+    } as unknown as AgentClient;
+    expect(await cmdInsert(ctx(dir, ['5'], { component: 'faq' }))).toMatchObject({
+      ok: false,
+      code: 'conflict',
+      message: expect.stringContaining('puffergo pages blocks 5'),
+    });
+  });
+
+  it('needs one block source, and says so otherwise', async () => {
+    const dir = await workdir();
+    fake.current = { ...page() } as unknown as AgentClient;
+    expect(await cmdInsert(ctx(dir, ['5']))).toMatchObject({ ok: false, code: 'usage' });
+    expect(await cmdInsert(ctx(dir, ['5'], { component: 'faq', html: 'a.html' }))).toMatchObject({
+      ok: false,
+      code: 'usage',
+    });
+  });
+});
+
+describe('pages restore', () => {
+  const page = (status = 'draft') => ({
+    siteUrl: SITE,
+    getBlocks: async () => ({ ...post(status, 'T2'), blocks: [] }),
+    getBlockContents: async () => ({
+      ...post(status, 'T2'),
+      blocks: [
+        { path: '1', kind: 'static', html: '<section>one</section>', scopeId: 's1' },
+        { path: '2', kind: 'config', component: 'faq', data: {} },
+      ],
+    }),
+  });
+
+  it('sends the kept body back, and keeps what was there before it, so a restore can be undone', async () => {
+    const dir = await workdir();
+    await mkdir(join(dir, 'pages/5'), { recursive: true });
+    const keptBody = [{ type: 'static', html: '<section>one</section>', scopeId: 's1' }];
+    await writeFile(
+      join(dir, 'pages/5/body-20261120-022254.orig.json'),
+      JSON.stringify({ id: 5, baseModified: 'T1', blocks: keptBody }),
+    );
+    const updateBody = vi.fn(async () => ({ ...post('draft', 'T3'), blocks: 1, revision: true }));
+    fake.current = { ...page(), updateBody } as unknown as AgentClient;
+
+    const out = await cmdRestore(ctx(dir, ['5', 'pages/5/body-20261120-022254.orig.json']));
+    expect(out).toMatchObject({ ok: true, id: 5, blocks: 1, undo: expect.stringContaining('before-restore.json') });
+    expect(updateBody).toHaveBeenCalledWith({ id: 5, baseModified: 'T2', blocks: keptBody });
+    // The page as it was a moment ago, so the restore itself can be taken back.
+    const undo = JSON.parse(await readFile(join(dir, out.undo as string), 'utf8')) as { blocks: unknown[] };
+    expect(undo.blocks).toHaveLength(2);
+  });
+
+  it('a published page still needs the customer to agree', async () => {
+    const dir = await workdir();
+    await writeFile(join(dir, 'b.json'), JSON.stringify({ id: 5, blocks: [{ type: 'prose', markdown: 'x' }] }));
+    const updateBody = vi.fn();
+    fake.current = { ...page('publish'), updateBody } as unknown as AgentClient;
+    expect(await cmdRestore(ctx(dir, ['5', 'b.json']))).toMatchObject({ ok: false, code: 'live_locked' });
+    expect(updateBody).not.toHaveBeenCalled();
+  });
+
+  it('refuses a file that is not a backup, or one of another post', async () => {
+    const dir = await workdir();
+    await writeFile(join(dir, 'notes.json'), JSON.stringify({ hello: 'world' }));
+    await writeFile(join(dir, 'other.json'), JSON.stringify({ id: 9, blocks: [{ type: 'prose', markdown: 'x' }] }));
+    fake.current = { ...page() } as unknown as AgentClient;
+    expect(await cmdRestore(ctx(dir, ['5', 'notes.json']))).toMatchObject({ ok: false, code: 'format' });
+    expect(await cmdRestore(ctx(dir, ['5', 'other.json']))).toMatchObject({ ok: false, code: 'other_site' });
+    expect(await cmdRestore(ctx(dir, ['5']))).toMatchObject({ ok: false, code: 'usage' });
+  });
+});
+
+describe('pages components', () => {
+  /** A library of `n` entries; the ones numbered past `configFrom` carry a config template. */
+  const library = (n: number, configFrom = 0) =>
+    Array.from({ length: n }, (_, i) => ({
+      id: `c${i + 1}`,
+      slug: `slug-${i + 1}`,
+      title: `Component ${i + 1}`,
+      description: '',
+      ...(configFrom && i + 1 > configFrom ? { configTemplate: true } : {}),
+    }));
+
+  it('--kind config classifies every match, so a component past the first 60 is not lost', async () => {
+    const all = library(70);
+    const called: string[] = [];
+    fake.current = {
+      siteUrl: SITE,
+      listComponents: async () => all,
+      compiledComponent: async (slug: string) => {
+        called.push(slug);
+        // Only 61…70 are config components: with the old 60-item cap, --kind config missed all of them.
+        return Number(slug.split('-')[1]) > 60 ? { configTemplate: '<div x-data></div>' } : { processedHtml: 'x' };
+      },
+    } as unknown as AgentClient;
+
+    const out = await cmdComponents(ctx(tmpdir(), [], { kind: 'config' }));
+    expect(called).toHaveLength(70);
+    expect(out).toMatchObject({ ok: true, count: 10, kinds: { config: 10, static: 0 } });
+    expect((out.items as Array<{ id: string }>).map(i => i.id)).toContain('c70');
+    expect(out.note).not.toContain('Only the first');
+  });
+
+  it('without --kind it classifies a first batch and says how to get the rest', async () => {
+    let called = 0;
+    fake.current = {
+      siteUrl: SITE,
+      listComponents: async () => library(70),
+      compiledComponent: async () => {
+        called++;
+        return { processedHtml: 'x' };
+      },
+    } as unknown as AgentClient;
+
+    const out = await cmdComponents(ctx(tmpdir(), []));
+    expect(called).toBe(60);
+    expect(out.note).toContain('Only the first 60 of 70 components');
+    expect(out.note).toContain('--kind config');
+    expect((out.items as Array<{ id: string; kind: string }>).find(i => i.id === 'c70')).toMatchObject({
+      kind: 'unknown',
+    });
+  });
+
+  it('classifies at most 8 templates at a time, however many components there are', async () => {
+    let inFlight = 0;
+    let peak = 0;
+    fake.current = {
+      siteUrl: SITE,
+      listComponents: async () => library(70),
+      compiledComponent: async () => {
+        inFlight++;
+        peak = Math.max(peak, inFlight);
+        await new Promise(resolve => setTimeout(resolve, 2));
+        inFlight--;
+        return { processedHtml: 'x' };
+      },
+    } as unknown as AgentClient;
+
+    await cmdComponents(ctx(tmpdir(), [], { kind: 'static' }));
+    expect(peak).toBeGreaterThan(1);
+    expect(peak).toBeLessThanOrEqual(8);
+  });
+
+  it('a component the site cannot classify stays listed as unknown, with why', async () => {
+    fake.current = {
+      siteUrl: SITE,
+      listComponents: async () => [
+        { id: 'ok', slug: 'ok', title: 'OK', description: '' },
+        { id: 'broken', slug: 'broken', title: 'Broken', description: '' },
+        { id: 'premium', slug: 'premium', title: 'Premium', description: '' },
+      ],
+      compiledComponent: async (slug: string) => {
+        if (slug === 'broken') throw new AgentHttpError(500, { code: 'compile_failed', message: 'template broke' });
+        if (slug === 'premium') throw new AgentHttpError(403, { code: 'pattern_locked', message: 'locked' });
+        return { configTemplate: 'x' };
+      },
+    } as unknown as AgentClient;
+
+    const out = await cmdComponents(ctx(tmpdir(), []));
+    const items = out.items as Array<{ id: string; kind: string; error?: string }>;
+    expect(items.find(i => i.id === 'broken')).toMatchObject({ kind: 'unknown', error: 'template broke' });
+    expect(items.find(i => i.id === 'premium')).toMatchObject({ kind: 'locked' });
+
+    // Asking for a kind still cannot turn a failed classification into one: it is left out, not guessed.
+    const config = await cmdComponents(ctx(tmpdir(), [], { kind: 'config' }));
+    expect((config.items as Array<{ id: string }>).map(i => i.id)).toEqual(['ok']);
+  });
+});
+
+describe('pages scaffold', () => {
+  const PLAN = {
+    pages: [
+      {
+        name: 'Defect Test Home',
+        path: '/defect-test-home',
+        pageType: 'HOME_PAGE',
+        sections: [{ name: 'Hero', purpose: 'test', background: 'surface-base' }],
+      },
+    ],
+  };
+
+  async function planDir(): Promise<string> {
+    const dir = await workdir();
+    await writeFile(join(dir, 'plan.json'), JSON.stringify(PLAN));
+    return dir;
+  }
+
+  it('runs site-ensure first and builds nothing while an item is blocked', async () => {
+    const dir = await planDir();
+    const calls: string[] = [];
+    const ability = vi.fn(async () => {
+      calls.push('site-ensure');
+      return {
+        ok: false,
+        items: [{ id: 'permalink', state: 'blocked', evidence: '空（页面 URL 是 ?page_id=…）', action: '带修复参数' }],
+        summary: { ok: 7, fixed: 0, blocked: 1 },
+      };
+    });
+    const createPages = vi.fn(async () => {
+      calls.push('create-pages');
+      return { data: {} };
+    });
+    fake.current = { siteUrl: SITE, ability, createPages } as unknown as AgentClient;
+
+    const out = await cmdScaffold(ctx(dir, []));
+
+    expect(ability).toHaveBeenCalledWith('site-ensure', { fix: true });
+    expect(createPages).not.toHaveBeenCalled();
+    expect(calls).toEqual(['site-ensure']);
+    expect(out).toMatchObject({ ok: false, code: 'site_not_ready' });
+    expect(String(out.message)).toContain('permalink');
+  });
+
+  it('builds the pages once ensure passes, and binds the homepage', async () => {
+    const dir = await planDir();
+    const calls: string[] = [];
+    const ability = vi.fn(async () => {
+      calls.push('site-ensure');
+      return { ok: true, items: [{ id: 'permalink', state: 'fixed' }], summary: { ok: 8, fixed: 1, blocked: 0 } };
+    });
+    const createPages = vi.fn(async () => {
+      calls.push('create-pages');
+      return {
+        data: {
+          results: [{ success: true, pageId: 7, pageName: 'Defect Test Home', viewUrl: `${SITE}/defect-test-home/` }],
+          homepage: { pageId: 7 },
+        },
+      };
+    });
+    const publishPages = vi.fn(async () => {
+      calls.push('publish-pages');
+      return { data: { results: [{ success: true }], homepage: { pageId: 7 } } };
+    });
+    fake.current = { siteUrl: SITE, ability, createPages, publishPages } as unknown as AgentClient;
+
+    const out = await cmdScaffold(ctx(dir, []));
+
+    expect(calls).toEqual(['site-ensure', 'create-pages', 'publish-pages']);
+    expect(out).toMatchObject({ ok: true, homepageId: 7, published: true });
   });
 });
