@@ -101,7 +101,7 @@ PufferGo 的技能是四个，装在一起、共用同一个 `puffergo` 脚本�
 客户在后台付款后会拿到一串 `XXXX-XXXX-XXXX` 的授权码。他说「用这个码把站搬过来」「转正」「搬站」时：
 
 1. **直接跑下面那条命令，不要先带客户做环境准备。** `site import` 会先体检并把目标站一次补齐：没装 PufferGo 就装、还是 WordPress 默认主题就换 GeneratePress、站点地址和设计令牌配好，**顺手把 Rank Math 和 FluentSMTP 也装上**（SEO 插件必须先于导入，否则产品和页面的 SEO 标题、描述会被丢掉；已有 Yoast / Rank Math 就留着客户在用的那个）。这些都是搬站必需，**不用再问客户，也不要让他去后台点**。结果里 `environment.prepared` 就是这次自动补的东西，如实说一句即可。
-2. 目标站必须**已经连上 PufferGo 账号**（没连时组件编译会 401，导入半路失败）。命令会先报 `site_not_connected`——这时只让客户在**目标站**后台 PufferGo → 连接账号点一下，连上再重跑，别自己绕。
+2. **账号连接不用你管，命令自己会做**：它拿授权码和已绑定的域名向平台领一把 Key，先存在本机，再写进目标站插件（`environment.prepared.accountKey === 'connected'`）。只在报 `site_not_connected`、并且结果里带 `accountNote` 时，才照那句话让客户点一次「连接账号」；别自己拼 Key、别让客户去后台粘 Key、更不要把 Key 打印出来或写进任何文件。
 3. **跑一条命令**：
 
    ```

@@ -25,11 +25,15 @@ export interface SiloConfig {
   siteUrl: string;
   username: string;
   appPassword: string;
+  /** PufferGo 账号 Key（`puffer_go_ai_…`）。有它就不用再问插件；没它也不影响改站。
+   *  和 appPassword 一起躺在同一个 0600 文件里，永远不进 AI 上下文、不打印。 */
+  apiKey?: string;
 }
 
 interface SiteCred {
   username: string;
   appPassword: string;
+  apiKey?: string;
 }
 interface CredStore {
   sites: Record<string, SiteCred>;
@@ -57,7 +61,16 @@ async function readStore(path: string): Promise<CredStore | null> {
     const raw = JSON.parse(await readFile(path, 'utf8')) as Record<string, unknown>;
     if (raw.sites && typeof raw.sites === 'object') {
       const sites: Record<string, SiteCred> = {};
-      for (const [url, v] of Object.entries(raw.sites as Record<string, unknown>)) if (isSite(v)) sites[url] = v;
+      for (const [url, v] of Object.entries(raw.sites as Record<string, unknown>)) {
+        if (!isSite(v)) continue;
+        sites[url] = {
+          username: v.username,
+          appPassword: v.appPassword,
+          ...(typeof (v as { apiKey?: unknown }).apiKey === 'string' && (v as { apiKey: string }).apiKey
+            ? { apiKey: (v as { apiKey: string }).apiKey }
+            : {}),
+        };
+      }
       return { sites };
     }
     if (typeof raw.siteUrl === 'string' && isSite(raw)) {
@@ -130,8 +143,35 @@ export async function removeCredential(siteUrl: string, path: string = storePath
 /** Write/merge a site's credentials into the credential store in effect. */
 export async function upsertCredential(cfg: SiloConfig, path: string = storePath()): Promise<void> {
   const existing = (await readStore(path)) ?? { sites: {} };
-  existing.sites[cfg.siteUrl] = { username: cfg.username, appPassword: cfg.appPassword };
+  existing.sites[cfg.siteUrl] = {
+    username: cfg.username,
+    appPassword: cfg.appPassword,
+    // 重新登录不该把已经领到的账号 Key 抹掉。
+    ...((cfg.apiKey ?? existing.sites[cfg.siteUrl]?.apiKey)
+      ? { apiKey: cfg.apiKey ?? existing.sites[cfg.siteUrl]?.apiKey }
+      : {}),
+  };
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, JSON.stringify(existing, null, 2), { encoding: 'utf8', mode: 0o600 });
   await chmod(path, 0o600).catch(() => undefined); // mode only applies on create; tighten an older file too
+}
+
+/**
+ * 把平台签发的 PufferGo 账号 Key 记到站点条目上。
+ *
+ * 为什么先落盘再写进插件：写插件那一步要发 HTTP，失败（主机慢、插件没启用）时 Key 不能丢——
+ * 重跑时直接拿本机这把重试，不用再找平台签一次，也不会在后台堆一串 Key。
+ * 写盘同样 0600，并且从不返回、不打印这把 Key。
+ */
+export async function saveSiteApiKey(siteUrl: string, apiKey: string, path: string = storePath()): Promise<void> {
+  const store = (await readStore(path)) ?? { sites: {} };
+  const urls = Object.keys(store.sites);
+  const byNorm = new Map(urls.map(u => [normUrl(u), u]));
+  const pick = byNorm.get(normUrl(siteUrl)) ?? urls.find(u => siteKey(u) === siteKey(siteUrl)) ?? siteUrl;
+  const existing = store.sites[pick];
+  if (!existing) return; // 没有应用密码的站点不落 Key：无从使用，也不该凭空多一条
+  store.sites[pick] = { ...existing, apiKey };
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, JSON.stringify(store, null, 2), { encoding: 'utf8', mode: 0o600 });
+  await chmod(path, 0o600).catch(() => undefined);
 }

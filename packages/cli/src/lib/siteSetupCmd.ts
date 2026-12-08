@@ -49,11 +49,12 @@ import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { WpClient, WpHttpError } from '@puffergo/silo-core';
 import { nodeNetwork } from '../adapters/nodeNetwork';
-import { PUFFERGO_DIR, type SiloConfig } from '../adapters/credentials';
+import { PUFFERGO_DIR, saveSiteApiKey, type SiloConfig } from '../adapters/credentials';
 import { resolveSite } from './site';
 import { siteErrorOutput, type CmdCtx, type Out } from './siteCmd';
 import { MIN_SCHEMA_VERSION, SUPPORTED_SCHEMA_VERSION } from './siteSchema';
 import { fetchAiCredits, type AiCredits } from './accountQuota';
+import { fetchAccountKey } from './transferBundle';
 
 /** wordpress.org slugs — the PufferGo plugin, and the plugins installed for it. */
 const PUFFERGO_SLUG = 'puffergo';
@@ -680,8 +681,7 @@ async function runSiteInit(
   // 关掉的唯一方式是显式 `--no-sample-data`（`--sample-data=false` 也认）。
   // 客户站上已经有自己的东西时，用 `--no-sample-data` 跳过，避免凭空多出别人的案例。
   const sampleFlag = ctx.flags.get('sample-data');
-  const wantsSample =
-    overrides.sampleData ?? (ctx.flags.get('no-sample-data') !== 'true' && sampleFlag !== 'false');
+  const wantsSample = overrides.sampleData ?? (ctx.flags.get('no-sample-data') !== 'true' && sampleFlag !== 'false');
 
   if (!force && (theme === 'custom' || theme === 'unknown')) {
     return {
@@ -770,8 +770,16 @@ async function runSiteInit(
 export async function ensureImportReady(
   ctx: CmdCtx,
   cfg: SiloConfig,
+  opts: { code?: string; domain?: string } = {},
 ): Promise<
-  | { ok: true; probe: ProbeResult; actions: Record<string, string>; siteInit: SiteInitResult | null }
+  | {
+      ok: true;
+      probe: ProbeResult;
+      actions: Record<string, string>;
+      siteInit: SiteInitResult | null;
+      /** 账号自动连接失败时给客户看的一句中文；成功时不填。 */
+      accountNote?: string;
+    }
   | { ok: false; code: string; fix: 'user' | 'ai'; message: string; actions?: Record<string, string> }
 > {
   const before = await probe(cfg);
@@ -826,8 +834,51 @@ export async function ensureImportReady(
   else await bestEffortInstall(wp, RANKMATH_SLUG, actions, 'seo-by-rank-math');
   await bestEffortInstall(wp, FLUENT_SMTP_SLUG, actions, 'fluent-smtp');
 
+  // 账号这一步放在最后：插件不在，Key 没地方写；插件在了但没连，组件编译会 401。
+  // 只给「授权码绑定的那个域名」发 Key，客户已经自己连过的站一律不动。
+  const connectNote = await connectAccount(cfg, opts, actions);
+
   // 装完重探一次：以站点自报的状态为准，别拿装之前的快照当结果。
-  return { ok: true, probe: await probe(cfg), actions, siteInit };
+  return { ok: true, probe: await probe(cfg), actions, siteInit, ...(connectNote ? { accountNote: connectNote } : {}) };
+}
+
+/**
+ * 把 PufferGo 账号连到目标站：领一把 Key → 先落本机 → 再写进插件。
+ *
+ * 只在「插件在、账号没连、而且有授权码和已绑定域名」时做。客户自己连过账号的站一律不碰。
+ * 顺序不能反：先落盘再写插件，写插件失败时重跑直接用本机这把，不用再找平台签一次。
+ */
+async function connectAccount(
+  cfg: SiloConfig,
+  opts: { code?: string; domain?: string },
+  actions: Record<string, string>,
+): Promise<string | undefined> {
+  if (!opts.code || !opts.domain) return undefined;
+  const credits = await fetchAiCredits(cfg.siteUrl, cfg);
+  if (credits?.connected !== false) return undefined; // 已经连着，或问不出来：都不动
+
+  try {
+    const key = await fetchAccountKey(opts.code, opts.domain);
+    await saveSiteApiKey(cfg.siteUrl, key);
+    const res = await nodeNetwork.request({
+      method: 'POST',
+      url: `${cfg.siteUrl.replace(/\/+$/, '')}/wp-json/puffergo/v1/account/key`,
+      headers: {
+        Authorization: `Basic ${Buffer.from(`${cfg.username}:${cfg.appPassword}`).toString('base64')}`,
+        'Content-Type': 'application/json',
+      },
+      body: { key },
+    });
+    if (res.status < 200 || res.status >= 300) {
+      actions.accountKey = `http_${res.status}`;
+      return '账号 Key 没写进插件（可能是插件版本太旧，或当前账号不是管理员）。Key 已经存在本机，重跑会重试。';
+    }
+    actions.accountKey = 'connected';
+    return undefined;
+  } catch (e) {
+    actions.accountKey = 'failed';
+    return `账号没连上：${e instanceof Error ? e.message : '未知错误'}。到目标站后台 PufferGo → 连接账号点一下也行。`;
+  }
 }
 
 /**

@@ -25,6 +25,34 @@ async function postJson(url: string, body: unknown): Promise<Response> {
   });
 }
 
+/**
+ * 先绑定目标域名：服务端会顺手确认那是个能打开的 WordPress，并把域名锁在码上。
+ * 单独拆出来，是因为领账号 Key 要拿这个域名去对——对不上就不该发。
+ */
+export async function bindCode(code: string, targetSiteUrl: string, api?: string): Promise<{ boundDomain: string }> {
+  const base = apiBase(api);
+  const host = new URL(targetSiteUrl).host;
+  const res = await postJson(`${base}/api/transfer/bind`, { code, domain: host });
+  const body = (await res.json().catch(() => ({}))) as { message?: string; boundDomain?: string };
+  if (!res.ok) throw new CodedError('bind_failed', body.message || `目标站绑定失败（HTTP ${res.status}）`, 'user');
+  return { boundDomain: body.boundDomain ?? host };
+}
+
+/**
+ * 按码给这个域名领一把 PufferGo 账号 Key —— 明文只回这一次。
+ *
+ * 调用方必须立刻写进站点（并先落本机），**不要**把它放进任何要打印的结构里：
+ * 它是账号级凭据，进了 AI 上下文就等于交出去了。
+ */
+export async function fetchAccountKey(code: string, domain: string, api?: string): Promise<string> {
+  const base = apiBase(api);
+  const res = await postJson(`${base}/api/transfer/account-key`, { code, domain });
+  const body = (await res.json().catch(() => ({}))) as { message?: string; key?: string };
+  if (!res.ok || !body.key)
+    throw new CodedError('account_key_failed', body.message || `领账号 Key 失败（HTTP ${res.status}）`, 'user');
+  return body.key;
+}
+
 /** 解压到临时目录，返回内容包所在目录（manifest.json 就在这一层）。 */
 export async function fetchBundleByCode(
   code: string,

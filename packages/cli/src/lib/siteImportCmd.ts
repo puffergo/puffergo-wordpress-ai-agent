@@ -31,13 +31,13 @@ import {
   type BundlePage,
   type MediaIndex,
 } from './siteBundle';
-import { client, CodedError, runWith, type CmdCtx, type Out } from './siteCmd';
+import { client, CodedError, errorOutput, runWith, type CmdCtx, type Out } from './siteCmd';
 import { resolveSite } from './site';
 import { ensureImportReady } from './siteSetupCmd';
 import type { ContentBlock } from './productTypes';
 import { PRODUCT_CAT_REST_BASE, syncCategories } from './categories';
 import { resolveUpload } from './uploadImage';
-import { fetchBundleByCode } from './transferBundle';
+import { bindCode, fetchBundleByCode } from './transferBundle';
 import { fetchAiCredits } from './accountQuota';
 
 interface FoundItem {
@@ -79,7 +79,19 @@ export async function cmdSiteImport(ctx: CmdCtx): Promise<Out> {
   // 目标站还是空的 WordPress 时，这一步就已经失败了。客户要求搬站，就等于同意把搬站
   // 必需的插件装上——所以这里直接补，不用再去问一遍，也不该让 Prompt 去交代。
   const targetSite = await resolveSite(ctx.dir, ctx.flags.get('site'));
-  const envReady = await ensureImportReady(ctx, targetSite.config);
+  const domain = new URL(targetSite.config.siteUrl).host;
+
+  // 先绑定：服务端顺手确认目标是能打开的 WordPress，并把域名锁在码上。
+  // 领账号 Key 时要拿这个域名去对，所以必须排在补环境之前。
+  if (code) {
+    try {
+      await bindCode(code, targetSite.config.siteUrl, ctx.flags.get('api'));
+    } catch (e) {
+      return errorOutput(e);
+    }
+  }
+
+  const envReady = await ensureImportReady(ctx, targetSite.config, code ? { code, domain } : {});
   if (!envReady.ok)
     return {
       ok: false,
@@ -95,8 +107,10 @@ export async function cmdSiteImport(ctx: CmdCtx): Promise<Out> {
       ok: false,
       code: 'site_not_connected',
       fix: 'user',
-      message:
-        '目标站的 PufferGo 插件装好了，但还没连 PufferGo 账号（组件编译会 401）。到目标站后台 PufferGo → 连接账号，连上再重跑这条命令。',
+      message: envReady.accountNote
+        ? `${envReady.accountNote}组件编译需要账号，连上再重跑这条命令。`
+        : '目标站的 PufferGo 插件装好了，但还没连 PufferGo 账号（组件编译会 401）。到目标站后台 PufferGo → 连接账号，连上再重跑这条命令。',
+      ...(envReady.actions ? { actions: envReady.actions } : {}),
     };
 
   return runWith(client, ctx, async c => {

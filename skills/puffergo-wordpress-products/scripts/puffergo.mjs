@@ -7537,7 +7537,7 @@ function runningUnderSandboxShim(nodeOptions = process.env.NODE_OPTIONS, execArg
 }
 
 // src/buildId.ts
-var BUILD = "1.9.0+ge5ee150";
+var BUILD = "1.9.0+g726e618";
 
 // src/lib/locate.ts
 import { statSync } from "node:fs";
@@ -11859,7 +11859,14 @@ async function readStore(path) {
     const raw = JSON.parse(await readFile3(path, "utf8"));
     if (raw.sites && typeof raw.sites === "object") {
       const sites = {};
-      for (const [url, v] of Object.entries(raw.sites)) if (isSite(v)) sites[url] = v;
+      for (const [url, v] of Object.entries(raw.sites)) {
+        if (!isSite(v)) continue;
+        sites[url] = {
+          username: v.username,
+          appPassword: v.appPassword,
+          ...typeof v.apiKey === "string" && v.apiKey ? { apiKey: v.apiKey } : {}
+        };
+      }
       return { sites };
     }
     if (typeof raw.siteUrl === "string" && isSite(raw)) {
@@ -11898,9 +11905,26 @@ async function removeCredential(siteUrl, path = storePath()) {
 }
 async function upsertCredential(cfg, path = storePath()) {
   const existing = await readStore(path) ?? { sites: {} };
-  existing.sites[cfg.siteUrl] = { username: cfg.username, appPassword: cfg.appPassword };
+  existing.sites[cfg.siteUrl] = {
+    username: cfg.username,
+    appPassword: cfg.appPassword,
+    // 重新登录不该把已经领到的账号 Key 抹掉。
+    ...cfg.apiKey ?? existing.sites[cfg.siteUrl]?.apiKey ? { apiKey: cfg.apiKey ?? existing.sites[cfg.siteUrl]?.apiKey } : {}
+  };
   await mkdir2(dirname3(path), { recursive: true });
   await writeFile2(path, JSON.stringify(existing, null, 2), { encoding: "utf8", mode: 384 });
+  await chmod(path, 384).catch(() => void 0);
+}
+async function saveSiteApiKey(siteUrl, apiKey, path = storePath()) {
+  const store = await readStore(path) ?? { sites: {} };
+  const urls = Object.keys(store.sites);
+  const byNorm = new Map(urls.map((u) => [normUrl(u), u]));
+  const pick2 = byNorm.get(normUrl(siteUrl)) ?? urls.find((u) => siteKey(u) === siteKey(siteUrl)) ?? siteUrl;
+  const existing = store.sites[pick2];
+  if (!existing) return;
+  store.sites[pick2] = { ...existing, apiKey };
+  await mkdir2(dirname3(path), { recursive: true });
+  await writeFile2(path, JSON.stringify(store, null, 2), { encoding: "utf8", mode: 384 });
   await chmod(path, 384).catch(() => void 0);
 }
 
@@ -16133,8 +16157,8 @@ async function cmdMenuApply(ctx) {
 
 // src/lib/siteSetupCmd.ts
 import { spawn as spawn2 } from "node:child_process";
-import { mkdir as mkdir9, readFile as readFile18, readdir as readdir6, rm as rm3, writeFile as writeFile13 } from "node:fs/promises";
-import { dirname as dirname12, join as join13 } from "node:path";
+import { mkdir as mkdir9, readFile as readFile18, readdir as readdir6, rm as rm3, writeFile as writeFile14 } from "node:fs/promises";
+import { dirname as dirname12, join as join14 } from "node:path";
 
 // src/lib/accountQuota.ts
 async function fetchAiCredits(siteUrl, auth) {
@@ -16179,6 +16203,68 @@ async function fetchAiCredits(siteUrl, auth) {
   }
 }
 
+// src/lib/transferBundle.ts
+import { execFile } from "node:child_process";
+import { mkdtemp, writeFile as writeFile13 } from "node:fs/promises";
+import { tmpdir as tmpdir2 } from "node:os";
+import { join as join13 } from "node:path";
+import { promisify } from "node:util";
+var run = promisify(execFile);
+function apiBase(override) {
+  return (override || process.env.PUFFER_API_URL || "https://api.puffergo.com").replace(/\/+$/, "");
+}
+async function postJson(url, body) {
+  return fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body)
+  });
+}
+async function bindCode(code, targetSiteUrl, api) {
+  const base = apiBase(api);
+  const host = new URL(targetSiteUrl).host;
+  const res = await postJson(`${base}/api/transfer/bind`, { code, domain: host });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new CodedError("bind_failed", body.message || `\u76EE\u6807\u7AD9\u7ED1\u5B9A\u5931\u8D25\uFF08HTTP ${res.status}\uFF09`, "user");
+  return { boundDomain: body.boundDomain ?? host };
+}
+async function fetchAccountKey(code, domain2, api) {
+  const base = apiBase(api);
+  const res = await postJson(`${base}/api/transfer/account-key`, { code, domain: domain2 });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok || !body.key)
+    throw new CodedError("account_key_failed", body.message || `\u9886\u8D26\u53F7 Key \u5931\u8D25\uFF08HTTP ${res.status}\uFF09`, "user");
+  return body.key;
+}
+async function fetchBundleByCode(code, targetSiteUrl, api) {
+  const base = apiBase(api);
+  const host = new URL(targetSiteUrl).host;
+  const bind = await postJson(`${base}/api/transfer/bind`, { code, domain: host });
+  const bindBody = await bind.json().catch(() => ({}));
+  if (!bind.ok) {
+    throw new CodedError("bind_failed", bindBody.message || `\u76EE\u6807\u7AD9\u7ED1\u5B9A\u5931\u8D25\uFF08HTTP ${bind.status}\uFF09`, "user");
+  }
+  const res = await postJson(`${base}/api/transfer/bundle`, { code });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new CodedError("bundle_failed", body.message || `\u53D6\u5185\u5BB9\u5305\u5931\u8D25\uFF08HTTP ${res.status}\uFF09`, "user");
+  }
+  const bytes = Buffer.from(await res.arrayBuffer());
+  const dir2 = await mkdtemp(join13(tmpdir2(), "puffergo-bundle-"));
+  const zip = join13(dir2, "bundle.zip");
+  await writeFile13(zip, bytes);
+  try {
+    await run("tar", ["-xf", zip, "-C", dir2], { timeout: 12e4 });
+  } catch (err) {
+    throw new CodedError(
+      "bundle_unzip_failed",
+      `\u5185\u5BB9\u5305\u89E3\u4E0D\u5F00\uFF1A${err instanceof Error ? err.message.slice(0, 200) : "\u672A\u77E5\u9519\u8BEF"}`,
+      "user"
+    );
+  }
+  return { dir: dir2, source: host };
+}
+
 // src/lib/siteSetupCmd.ts
 var PUFFERGO_SLUG = "puffergo";
 var RANKMATH_SLUG = "seo-by-rank-math";
@@ -16188,7 +16274,7 @@ var PUFFERGO_THEME = "generatepress";
 var STOCK_THEME = /^twentytwenty/;
 var jobsDir = () => {
   const store = process.env.PUFFERGO_CONFIG;
-  return store ? join13(dirname12(store), "jobs") : join13(PUFFERGO_DIR, "jobs");
+  return store ? join14(dirname12(store), "jobs") : join14(PUFFERGO_DIR, "jobs");
 };
 var JOB_KEEP_DAYS = 30;
 var SITE_SETUP_USAGE = 'puffergo site setup [install --customer-said "<customer words>" [--url <site url>] [--activate-theme] [--no-sample-data] [--background "<slug,slug|none>"]] [--dir <workdir>] [--site <url>]';
@@ -16383,11 +16469,11 @@ function report(p, ai) {
     ready
   };
 }
-var jobPath = (id) => join13(jobsDir(), `${id}.json`);
+var jobPath = (id) => join14(jobsDir(), `${id}.json`);
 var newJobId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 async function writeJob(job) {
   await mkdir9(jobsDir(), { recursive: true });
-  await writeFile13(jobPath(job.id), JSON.stringify(job, null, 2), "utf8");
+  await writeFile14(jobPath(job.id), JSON.stringify(job, null, 2), "utf8");
 }
 async function latestJob(siteUrl) {
   const site2 = normalizeUrl(siteUrl);
@@ -16401,7 +16487,7 @@ async function latestJob(siteUrl) {
   for (const f of files) {
     if (!f.endsWith(".json")) continue;
     try {
-      const job = JSON.parse(await readFile18(join13(jobsDir(), f), "utf8"));
+      const job = JSON.parse(await readFile18(join14(jobsDir(), f), "utf8"));
       if (job.site !== site2) continue;
       if (!best || job.startedAt > best.startedAt) best = job;
     } catch {
@@ -16415,8 +16501,8 @@ async function pruneJobs() {
     for (const f of await readdir6(jobsDir())) {
       if (!f.endsWith(".json")) continue;
       try {
-        const job = JSON.parse(await readFile18(join13(jobsDir(), f), "utf8"));
-        if (Date.parse(job.startedAt) < cutoff) await rm3(join13(jobsDir(), f), { force: true });
+        const job = JSON.parse(await readFile18(join14(jobsDir(), f), "utf8"));
+        if (Date.parse(job.startedAt) < cutoff) await rm3(join14(jobsDir(), f), { force: true });
       } catch {
       }
     }
@@ -16580,7 +16666,7 @@ async function runSiteInit(ctx, cfg, before, overrides = {}) {
     } : {}
   };
 }
-async function ensureImportReady(ctx, cfg) {
+async function ensureImportReady(ctx, cfg, opts = {}) {
   const before = await probe(cfg);
   if (!before.connected)
     return {
@@ -16624,7 +16710,35 @@ async function ensureImportReady(ctx, cfg) {
   if (after.seo) actions.rankMath = `kept_${after.seo}_active`;
   else await bestEffortInstall(wp, RANKMATH_SLUG, actions, "seo-by-rank-math");
   await bestEffortInstall(wp, FLUENT_SMTP_SLUG, actions, "fluent-smtp");
-  return { ok: true, probe: await probe(cfg), actions, siteInit };
+  const connectNote = await connectAccount(cfg, opts, actions);
+  return { ok: true, probe: await probe(cfg), actions, siteInit, ...connectNote ? { accountNote: connectNote } : {} };
+}
+async function connectAccount(cfg, opts, actions) {
+  if (!opts.code || !opts.domain) return void 0;
+  const credits = await fetchAiCredits(cfg.siteUrl, cfg);
+  if (credits?.connected !== false) return void 0;
+  try {
+    const key = await fetchAccountKey(opts.code, opts.domain);
+    await saveSiteApiKey(cfg.siteUrl, key);
+    const res = await nodeNetwork.request({
+      method: "POST",
+      url: `${cfg.siteUrl.replace(/\/+$/, "")}/wp-json/puffergo/v1/account/key`,
+      headers: {
+        Authorization: `Basic ${Buffer.from(`${cfg.username}:${cfg.appPassword}`).toString("base64")}`,
+        "Content-Type": "application/json"
+      },
+      body: { key }
+    });
+    if (res.status < 200 || res.status >= 300) {
+      actions.accountKey = `http_${res.status}`;
+      return "\u8D26\u53F7 Key \u6CA1\u5199\u8FDB\u63D2\u4EF6\uFF08\u53EF\u80FD\u662F\u63D2\u4EF6\u7248\u672C\u592A\u65E7\uFF0C\u6216\u5F53\u524D\u8D26\u53F7\u4E0D\u662F\u7BA1\u7406\u5458\uFF09\u3002Key \u5DF2\u7ECF\u5B58\u5728\u672C\u673A\uFF0C\u91CD\u8DD1\u4F1A\u91CD\u8BD5\u3002";
+    }
+    actions.accountKey = "connected";
+    return void 0;
+  } catch (e) {
+    actions.accountKey = "failed";
+    return `\u8D26\u53F7\u6CA1\u8FDE\u4E0A\uFF1A${e instanceof Error ? e.message : "\u672A\u77E5\u9519\u8BEF"}\u3002\u5230\u76EE\u6807\u7AD9\u540E\u53F0 PufferGo \u2192 \u8FDE\u63A5\u8D26\u53F7\u70B9\u4E00\u4E0B\u4E5F\u884C\u3002`;
+  }
 }
 async function bestEffortInstall(wp, slug, actions, key) {
   try {
@@ -16800,25 +16914,25 @@ import { resolve as resolve15 } from "node:path";
 
 // src/lib/pagesCmd.ts
 import { existsSync as existsSync18 } from "node:fs";
-import { mkdir as mkdir11, readdir as readdir9, readFile as readFile21, unlink, writeFile as writeFile15 } from "node:fs/promises";
-import { dirname as dirname15, join as join16, relative as relative3, resolve as resolve14 } from "node:path";
+import { mkdir as mkdir11, readdir as readdir9, readFile as readFile21, unlink, writeFile as writeFile16 } from "node:fs/promises";
+import { dirname as dirname15, join as join17, relative as relative3, resolve as resolve14 } from "node:path";
 
 // src/lib/loginCmd.ts
 import { spawn as spawn3 } from "node:child_process";
 import * as net from "node:net";
 import { existsSync as existsSync15 } from "node:fs";
-import { readdir as readdir7, readFile as readFile19, rm as rm4, writeFile as writeFile14, rename as rename2, mkdir as mkdir10, mkdtemp } from "node:fs/promises";
-import { tmpdir as tmpdir2 } from "node:os";
-import { dirname as dirname13, join as join14 } from "node:path";
+import { readdir as readdir7, readFile as readFile19, rm as rm4, writeFile as writeFile15, rename as rename2, mkdir as mkdir10, mkdtemp as mkdtemp2 } from "node:fs/promises";
+import { tmpdir as tmpdir3 } from "node:os";
+import { dirname as dirname13, join as join15 } from "node:path";
 var WAIT_MS = 10 * 60 * 1e3;
 var STATUS_WAIT_MS = 60 * 1e3;
 var WINDOW_GRACE_MS = 30 * 1e3;
 var CALLBACK_PORTS = [49512, 49513, 49514, 49515, 49516, 49517];
-var LOGIN_STATE = join14(PUFFERGO_DIR, "login-state.json");
+var LOGIN_STATE = join15(PUFFERGO_DIR, "login-state.json");
 var loginStatePath = () => process.env.PUFFERGO_LOGIN_STATE || LOGIN_STATE;
 async function writeLoginState(state, path = loginStatePath()) {
   await mkdir10(dirname13(path), { recursive: true });
-  await writeFile14(path, JSON.stringify(state, null, 2), "utf8");
+  await writeFile15(path, JSON.stringify(state, null, 2), "utf8");
 }
 async function readLoginState(path = loginStatePath()) {
   try {
@@ -16865,8 +16979,8 @@ function openBrowser(url) {
 var shQuote = (s) => `'${s.replace(/'/g, `'\\''`)}'`;
 function spawnWaiter(siteUrl, handshake, dir2, port) {
   const tag2 = `${process.pid}-${port || "auto"}`;
-  const pidFile = join14(tmpdir2(), `puffergo-login-${tag2}.pid`);
-  const logFile = join14(tmpdir2(), `puffergo-login-${tag2}.log`);
+  const pidFile = join15(tmpdir3(), `puffergo-login-${tag2}.pid`);
+  const logFile = join15(tmpdir3(), `puffergo-login-${tag2}.log`);
   const args = [
     ...process.execArgv,
     process.argv[1],
@@ -17031,8 +17145,8 @@ async function cmdLogin(dir2, siteArg) {
   const replaced = previous && previous.status === "pending" && Date.now() < previous.startedAt + WAIT_MS ? { siteUrl: previous.siteUrl, port: previous.port } : null;
   const port = await pickCallbackPort();
   await writeLoginState({ siteUrl, status: "pending", startedAt: Date.now(), port });
-  const handshakeDir = await mkdtemp(join14(tmpdir2(), "puffergo-login-"));
-  const handshake = join14(handshakeDir, "authorize-url");
+  const handshakeDir = await mkdtemp2(join15(tmpdir3(), "puffergo-login-"));
+  const handshake = join15(handshakeDir, "authorize-url");
   const waiter = spawnWaiter(siteUrl, handshake, dir2, port);
   let authorizeUrl = "";
   for (let i = 0; i < 100 && !authorizeUrl; i++) {
@@ -17077,7 +17191,7 @@ async function cmdLogin(dir2, siteArg) {
 }
 async function writeHandshake(path, value) {
   const tmp = `${path}.tmp`;
-  await writeFile14(tmp, value, "utf8");
+  await writeFile15(tmp, value, "utf8");
   await rename2(tmp, path);
 }
 async function readHandshake(path) {
@@ -17220,7 +17334,7 @@ async function runAuthorizeServer2(siteUrl, onListening, opts) {
   return run4(siteUrl, onListening, opts);
 }
 async function cmdLoginWait(siteUrl, handshake, dir2, portArg, pidFile) {
-  if (pidFile) await writeFile14(pidFile, String(process.pid), "utf8").catch(() => {
+  if (pidFile) await writeFile15(pidFile, String(process.pid), "utf8").catch(() => {
   });
   const wanted = Number(portArg) > 0 ? Number(portArg) : void 0;
   let bound = wanted;
@@ -17399,7 +17513,7 @@ async function forgetLoginState(siteUrl) {
   return true;
 }
 async function hasStoredCredential(siteUrl) {
-  const path = process.env.PUFFERGO_CONFIG || join14(PUFFERGO_DIR, "credentials.json");
+  const path = process.env.PUFFERGO_CONFIG || join15(PUFFERGO_DIR, "credentials.json");
   if (!existsSync15(path)) return false;
   try {
     const raw = JSON.parse(await readFile19(path, "utf8"));
@@ -17418,7 +17532,7 @@ async function cmdLoginDoctor() {
   const base = {
     ok: true,
     loginStateFile: loginStatePath(),
-    credentialStore: process.env.PUFFERGO_CONFIG || join14(PUFFERGO_DIR, "credentials.json"),
+    credentialStore: process.env.PUFFERGO_CONFIG || join15(PUFFERGO_DIR, "credentials.json"),
     listening: { port, alive: listening }
   };
   if (!state) {
@@ -17497,7 +17611,7 @@ async function cmdLoginDoctor() {
 // src/lib/contentBlocks.ts
 import { existsSync as existsSync17 } from "node:fs";
 import { readFile as readFile20, readdir as readdir8, stat as stat3 } from "node:fs/promises";
-import { dirname as dirname14, join as join15, relative as relative2, resolve as resolve13 } from "node:path";
+import { dirname as dirname14, join as join16, relative as relative2, resolve as resolve13 } from "node:path";
 
 // src/lib/markdownImages.ts
 import { existsSync as existsSync16 } from "node:fs";
@@ -17548,7 +17662,7 @@ async function blockFiles(dir2, args) {
     if ((await stat3(p)).isDirectory()) {
       const names = (await readdir8(p)).filter((n) => suffixOf(n) && !isOriginal(n)).sort();
       if (!names.length) throw new FileError("file_not_found", `No .md, .html or .json block files in ${a}`);
-      out.push(...names.map((n) => join15(p, n)));
+      out.push(...names.map((n) => join16(p, n)));
     } else {
       if (!suffixOf(p))
         throw new FileError(
@@ -17783,7 +17897,7 @@ async function componentInput(c, ctx, file) {
   const warnings = configTexts(cf.data, cf.schema).map((t) => claimWarning(`${name}:${t.path}`, t.value, was.get(t.path) ?? "")).filter(Boolean);
   return { data: cf.data, blockStyle: cleanBlockStyle(cf.blockStyle), uploaded, warnings };
 }
-var run = (ctx, body) => runWith(client, ctx, body);
+var run2 = (ctx, body) => runWith(client, ctx, body);
 var bases = siteState("post-bases.json");
 var created = siteState("created.json");
 async function baseOf2(dir2, siteUrl, id) {
@@ -17815,10 +17929,10 @@ async function resolvePostId(c, target) {
   return found.items[0].id;
 }
 function cmdTypes(ctx) {
-  return run(ctx, async (c) => ({ ok: true, ...await c.postTypes() }));
+  return run2(ctx, async (c) => ({ ok: true, ...await c.postTypes() }));
 }
 function cmdFind(ctx) {
-  return run(ctx, async (c) => ({
+  return run2(ctx, async (c) => ({
     ok: true,
     ...await c.findPosts({
       type: ctx.flags.get("type"),
@@ -17830,7 +17944,7 @@ function cmdFind(ctx) {
   }));
 }
 function cmdBlocks(ctx) {
-  return run(ctx, async (c) => {
+  return run2(ctx, async (c) => {
     const id = await resolvePostId(c, ctx.positional[0]);
     const post = await c.getBlocks(id);
     await rememberBase(ctx.dir, c.siteUrl, post);
@@ -17850,18 +17964,18 @@ function notBlockContent(post) {
 }
 var BLOCK_PATH = /^[1-9]\d*(\.[1-9]\d*)*$/;
 async function pruneBackups(dir2, id, keep = 5) {
-  const folder = join16(dir2, "pages", String(id));
+  const folder = join17(dir2, "pages", String(id));
   const names = await readdir9(folder).catch(() => []);
   const snaps = names.filter((n) => /^body-.+\.(orig|before-restore)\.json$/.test(n)).sort();
   for (const old of snaps.slice(0, Math.max(0, snaps.length - keep))) {
-    await unlink(join16(folder, old)).catch(() => void 0);
+    await unlink(join17(folder, old)).catch(() => void 0);
   }
 }
 function flatten(blocks) {
   return blocks.flatMap((b) => [b, ...flatten(b.innerBlocks ?? [])]);
 }
 function cmdGet(ctx) {
-  return run(ctx, async (c) => {
+  return run2(ctx, async (c) => {
     const id = await resolvePostId(c, ctx.positional[0]);
     const want = ctx.positional[1];
     if (want && !BLOCK_PATH.test(want)) throw new UsageError("usage: puffergo pages get <id|link> [block path]");
@@ -17896,11 +18010,11 @@ function cmdGet(ctx) {
         };
       }
       const suffix = SUFFIX_OF_KIND[block2.kind];
-      const file = join16("pages", String(id), `block-${path}${suffix}`);
-      await mkdir11(join16(ctx.dir, "pages", String(id)), { recursive: true });
+      const file = join17("pages", String(id), `block-${path}${suffix}`);
+      await mkdir11(join17(ctx.dir, "pages", String(id)), { recursive: true });
       const text = content.endsWith("\n") ? content : content + "\n";
-      await writeFile15(join16(ctx.dir, file), text, "utf8");
-      await writeFile15(join16(ctx.dir, "pages", String(id), `block-${path}.orig${suffix}`), text, "utf8");
+      await writeFile16(join17(ctx.dir, file), text, "utf8");
+      await writeFile16(join17(ctx.dir, "pages", String(id), `block-${path}.orig${suffix}`), text, "utf8");
       saved.push({ path, file, text: block2.text });
     }
     if (!base)
@@ -17929,7 +18043,7 @@ function cmdGet(ctx) {
 var modifiedAt = (baseModified) => baseModified.replace(/[^0-9]/g, "").slice(0, 14);
 var IN_PAGE_NOTE = "Opened in the browser: the whole page, with this block changed; the live page is unchanged. The customer must be logged in to wp-admin to see it; the link works for 7 days, until the block is previewed again or replaced.";
 function cmdPreview2(ctx) {
-  return run(ctx, async (c) => {
+  return run2(ctx, async (c) => {
     const [target, path, fileArg, ...rest] = ctx.positional;
     const inPage = !!fileArg && !rest.length && BLOCK_PATH.test(path ?? "");
     const files = await blockFiles(ctx.dir, inPage ? [fileArg] : ctx.positional);
@@ -18048,13 +18162,13 @@ async function scaffoldPlan(c, plan) {
   };
 }
 function cmdScaffold(ctx) {
-  return run(ctx, async (c) => {
+  return run2(ctx, async (c) => {
     const plan = await readScaffoldPlan(ctx);
     return scaffoldPlan(c, plan);
   });
 }
 function cmdCreate(ctx) {
-  return run(ctx, async (c) => {
+  return run2(ctx, async (c) => {
     const type = ctx.flags.get("type");
     const title = ctx.flags.get("title");
     if (!type || !title) {
@@ -18112,7 +18226,7 @@ function cmdCreate(ctx) {
   });
 }
 function cmdReplace(ctx) {
-  return run(ctx, async (c) => {
+  return run2(ctx, async (c) => {
     const [target, path, fileArg] = ctx.positional;
     if (!target || !path || !fileArg)
       throw new UsageError("usage: puffergo pages replace <id|link> <block path> <file>");
@@ -18180,7 +18294,7 @@ async function mapLimit(items, limit, fn) {
   return out;
 }
 function cmdComponents(ctx) {
-  return run(ctx, async (c) => {
+  return run2(ctx, async (c) => {
     const all = await c.listComponents();
     const search = (ctx.flags.get("search") ?? "").toLowerCase();
     const kind = ctx.flags.get("kind");
@@ -18227,7 +18341,7 @@ function cmdComponents(ctx) {
   });
 }
 function cmdRestore(ctx) {
-  return run(ctx, async (c) => {
+  return run2(ctx, async (c) => {
     const [file] = ctx.positional.slice(1);
     const id = await resolvePostId(c, ctx.positional[0]);
     if (!file) throw new UsageError('usage: puffergo pages restore <id|link> <backup.json> [--customer-said "\u2026"]');
@@ -18253,10 +18367,10 @@ function cmdRestore(ctx) {
     const classic = notBlockContent(full);
     if (classic) return classic;
     const safety = `pages/${id}/body-${modifiedAt(full.baseModified)}.before-restore.json`;
-    await mkdir11(join16(ctx.dir, "pages", String(id)), { recursive: true });
+    await mkdir11(join17(ctx.dir, "pages", String(id)), { recursive: true });
     const now = wholeBody(full.blocks);
-    await writeFile15(
-      join16(ctx.dir, safety),
+    await writeFile16(
+      join17(ctx.dir, safety),
       JSON.stringify({ id, baseModified: full.baseModified, blocks: now }, null, 2) + "\n",
       "utf8"
     );
@@ -18289,7 +18403,7 @@ function cmdRestore(ctx) {
 }
 var INSERT_USAGE = 'usage: puffergo pages insert <id|link> [after <path>|last] --component <component id> [--data <file.json>] [--customer-said "\u2026"] | puffergo pages insert <id|link> [after <path>|last] --html <file.html> [--customer-said "\u2026"]';
 function cmdInsert(ctx) {
-  return run(ctx, async (c) => {
+  return run2(ctx, async (c) => {
     const [target, where, path, ...rest] = ctx.positional;
     const htmlFile = ctx.flags.get("html");
     const html2 = htmlFile && htmlFile !== "true" ? htmlFile : void 0;
@@ -18318,9 +18432,9 @@ function cmdInsert(ctx) {
     const { block: block2, uploaded, warnings } = made;
     const swap = current && current.kind === block2.type ? current : void 0;
     const backup = `pages/${id}/body-${modifiedAt(full.baseModified)}.orig.json`;
-    await mkdir11(join16(ctx.dir, "pages", String(id)), { recursive: true });
-    await writeFile15(
-      join16(ctx.dir, backup),
+    await mkdir11(join17(ctx.dir, "pages", String(id)), { recursive: true });
+    await writeFile16(
+      join17(ctx.dir, backup),
       JSON.stringify({ id, baseModified: full.baseModified, blocks: body }, null, 2) + "\n",
       "utf8"
     );
@@ -18426,7 +18540,7 @@ async function taxonomyOf(c, type) {
   return found.taxonomy;
 }
 function cmdPageCategories(ctx) {
-  return run(ctx, async (c) => {
+  return run2(ctx, async (c) => {
     const [type, sub] = ctx.positional;
     if (!type || sub !== "check" && sub !== "push")
       throw new UsageError("usage: puffergo pages categories <type> <check | push>");
@@ -18482,7 +18596,7 @@ async function featuredImage(c, ctx) {
   }
 }
 function cmdPublish2(ctx) {
-  return run(ctx, async (c) => {
+  return run2(ctx, async (c) => {
     const id = await resolvePostId(c, ctx.positional[0]);
     const refused = publishRefusal(ctx, "page");
     if (refused) return refused;
@@ -18505,7 +18619,7 @@ function cmdPublish2(ctx) {
   });
 }
 function cmdSeo(ctx) {
-  return run(ctx, async (c) => {
+  return run2(ctx, async (c) => {
     const id = await resolvePostId(c, ctx.positional[0]);
     const seo = seoFlags(ctx);
     const categories = categoryFlag(ctx);
@@ -18647,8 +18761,8 @@ async function cmdAccountCredits(ctx) {
 
 // src/lib/sitePasswordCmd.ts
 import { randomInt } from "node:crypto";
-import { chmod as chmod2, mkdir as mkdir12, stat as stat4, writeFile as writeFile16 } from "node:fs/promises";
-import { join as join17 } from "node:path";
+import { chmod as chmod2, mkdir as mkdir12, stat as stat4, writeFile as writeFile17 } from "node:fs/promises";
+import { join as join18 } from "node:path";
 var LOWER = "abcdefghijkmnopqrstuvwxyz";
 var UPPER = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 var DIGIT = "23456789";
@@ -18742,14 +18856,14 @@ async function cmdSitePassword(ctx) {
   try {
     const { dir: dir2, note } = await resolveOutDir(ctx.flags.get("out"));
     const base = `${host}-\u767B\u5F55\u4FE1\u606F`;
-    let target = join17(dir2, `${base}.txt`);
+    let target = join18(dir2, `${base}.txt`);
     if (await stat4(target).then(
       () => true,
       () => false
     )) {
-      target = join17(dir2, `${base}-${stamp(now).replace(/[^0-9]/g, "")}.txt`);
+      target = join18(dir2, `${base}-${stamp(now).replace(/[^0-9]/g, "")}.txt`);
     }
-    await writeFile16(target, card({ host, url, user, email, password, now }), { encoding: "utf8", mode: 384 });
+    await writeFile17(target, card({ host, url, user, email, password, now }), { encoding: "utf8", mode: 384 });
     await chmod2(target, 384);
     file = target;
     if (note) warning = note;
@@ -18771,7 +18885,7 @@ import { readdir as readdir10 } from "node:fs/promises";
 import { join as join19, resolve as resolve16 } from "node:path";
 
 // src/lib/siteBundle.ts
-import { mkdir as mkdir13, readFile as readFile22, writeFile as writeFile17 } from "node:fs/promises";
+import { mkdir as mkdir13, readFile as readFile22, writeFile as writeFile18 } from "node:fs/promises";
 var BUNDLE_FORMAT = 1;
 function originOf(siteUrl) {
   return new URL(siteUrl).origin;
@@ -18819,52 +18933,6 @@ async function readJson(path) {
   return JSON.parse(await readFile22(path, "utf8"));
 }
 
-// src/lib/transferBundle.ts
-import { execFile } from "node:child_process";
-import { mkdtemp as mkdtemp2, writeFile as writeFile18 } from "node:fs/promises";
-import { tmpdir as tmpdir3 } from "node:os";
-import { join as join18 } from "node:path";
-import { promisify } from "node:util";
-var run2 = promisify(execFile);
-function apiBase(override) {
-  return (override || process.env.PUFFER_API_URL || "https://api.puffergo.com").replace(/\/+$/, "");
-}
-async function postJson(url, body) {
-  return fetch(url, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body)
-  });
-}
-async function fetchBundleByCode(code, targetSiteUrl, api) {
-  const base = apiBase(api);
-  const host = new URL(targetSiteUrl).host;
-  const bind = await postJson(`${base}/api/transfer/bind`, { code, domain: host });
-  const bindBody = await bind.json().catch(() => ({}));
-  if (!bind.ok) {
-    throw new CodedError("bind_failed", bindBody.message || `\u76EE\u6807\u7AD9\u7ED1\u5B9A\u5931\u8D25\uFF08HTTP ${bind.status}\uFF09`, "user");
-  }
-  const res = await postJson(`${base}/api/transfer/bundle`, { code });
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new CodedError("bundle_failed", body.message || `\u53D6\u5185\u5BB9\u5305\u5931\u8D25\uFF08HTTP ${res.status}\uFF09`, "user");
-  }
-  const bytes = Buffer.from(await res.arrayBuffer());
-  const dir2 = await mkdtemp2(join18(tmpdir3(), "puffergo-bundle-"));
-  const zip = join18(dir2, "bundle.zip");
-  await writeFile18(zip, bytes);
-  try {
-    await run2("tar", ["-xf", zip, "-C", dir2], { timeout: 12e4 });
-  } catch (err) {
-    throw new CodedError(
-      "bundle_unzip_failed",
-      `\u5185\u5BB9\u5305\u89E3\u4E0D\u5F00\uFF1A${err instanceof Error ? err.message.slice(0, 200) : "\u672A\u77E5\u9519\u8BEF"}`,
-      "user"
-    );
-  }
-  return { dir: dir2, source: host };
-}
-
 // src/lib/siteImportCmd.ts
 var IGNORABLE_SLUGS = /* @__PURE__ */ new Set(["sample-page", "privacy-policy", "blog"]);
 async function cmdSiteImport(ctx) {
@@ -18878,7 +18946,15 @@ async function cmdSiteImport(ctx) {
       message: "usage: puffergo site import <bundle-dir> [--force] [--site <url>] | puffergo site import --code <\u6388\u6743\u7801> [--site <url>]"
     };
   const targetSite = await resolveSite2(ctx.dir, ctx.flags.get("site"));
-  const envReady = await ensureImportReady(ctx, targetSite.config);
+  const domain2 = new URL(targetSite.config.siteUrl).host;
+  if (code) {
+    try {
+      await bindCode(code, targetSite.config.siteUrl, ctx.flags.get("api"));
+    } catch (e) {
+      return errorOutput(e);
+    }
+  }
+  const envReady = await ensureImportReady(ctx, targetSite.config, code ? { code, domain: domain2 } : {});
   if (!envReady.ok)
     return {
       ok: false,
@@ -18893,7 +18969,8 @@ async function cmdSiteImport(ctx) {
       ok: false,
       code: "site_not_connected",
       fix: "user",
-      message: "\u76EE\u6807\u7AD9\u7684 PufferGo \u63D2\u4EF6\u88C5\u597D\u4E86\uFF0C\u4F46\u8FD8\u6CA1\u8FDE PufferGo \u8D26\u53F7\uFF08\u7EC4\u4EF6\u7F16\u8BD1\u4F1A 401\uFF09\u3002\u5230\u76EE\u6807\u7AD9\u540E\u53F0 PufferGo \u2192 \u8FDE\u63A5\u8D26\u53F7\uFF0C\u8FDE\u4E0A\u518D\u91CD\u8DD1\u8FD9\u6761\u547D\u4EE4\u3002"
+      message: envReady.accountNote ? `${envReady.accountNote}\u7EC4\u4EF6\u7F16\u8BD1\u9700\u8981\u8D26\u53F7\uFF0C\u8FDE\u4E0A\u518D\u91CD\u8DD1\u8FD9\u6761\u547D\u4EE4\u3002` : "\u76EE\u6807\u7AD9\u7684 PufferGo \u63D2\u4EF6\u88C5\u597D\u4E86\uFF0C\u4F46\u8FD8\u6CA1\u8FDE PufferGo \u8D26\u53F7\uFF08\u7EC4\u4EF6\u7F16\u8BD1\u4F1A 401\uFF09\u3002\u5230\u76EE\u6807\u7AD9\u540E\u53F0 PufferGo \u2192 \u8FDE\u63A5\u8D26\u53F7\uFF0C\u8FDE\u4E0A\u518D\u91CD\u8DD1\u8FD9\u6761\u547D\u4EE4\u3002",
+      ...envReady.actions ? { actions: envReady.actions } : {}
     };
   return runWith(client, ctx, async (c) => {
     const bundleDir2 = code ? (await fetchBundleByCode(code, c.siteUrl, ctx.flags.get("api"))).dir : resolve16(ctx.dir, arg);

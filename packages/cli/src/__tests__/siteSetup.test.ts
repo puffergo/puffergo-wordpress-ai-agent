@@ -48,6 +48,8 @@ interface Answers {
   /** 已发布页面数（x-wp-total 头）—— 只用于展示，不参与新站老站判断。 */
   pages?: number;
   install?: Array<{ url: string; body: unknown }>; // recorded POST bodies
+  /** 平台签发账号 Key 的回答；默认成功、回一把固定的测试 Key。 */
+  accountKey?: { status: number; key?: string; message?: string };
 }
 
 function stubEndpoints(a: Answers) {
@@ -55,8 +57,32 @@ function stubEndpoints(a: Answers) {
   // Stateful: an install POST makes later GETs (the post-install re-probe) see the plugin active,
   // exactly like a real site would.
   const installed = new Set<string>();
+  let keySet = false;
   vi.stubGlobal('fetch', async (url: string, init?: { method?: string; body?: string }) => {
     const body = init?.body ? (JSON.parse(init.body) as { slug?: string; url?: string }) : undefined;
+    // 平台签发账号 Key / 插件接收 Key / 额度查询：搬站自动连账号这条链。
+    if (url.includes('/api/transfer/account-key')) {
+      const a2 = a.accountKey ?? { status: 200, key: 'puffer_go_ai_testkey' };
+      return new Response(
+        JSON.stringify(a2.status === 200 ? { success: true, key: a2.key } : { success: false, message: a2.message }),
+        { status: a2.status },
+      );
+    }
+    if (init?.method === 'POST' && url.includes('/puffergo/v1/account/key')) {
+      posts.push({ url, body });
+      keySet = true;
+      return new Response(JSON.stringify({ ok: true, connected: true, plan: 'VIP', remaining: 100 }), { status: 200 });
+    }
+    if (url.includes('/puffergo/v1/account/ai-credits')) {
+      return new Response(
+        JSON.stringify(
+          keySet
+            ? { ok: true, connected: true, plan: 'VIP', remaining: 100 }
+            : { ok: true, connected: false, plan: null, remaining: null },
+        ),
+        { status: 200 },
+      );
+    }
     // The plugin's init endpoint — its own answer shape, not a plugin install.
     if (init?.method === 'POST' && url.includes('/puffergo/v1/setup')) {
       posts.push({ url, body });
@@ -79,7 +105,9 @@ function stubEndpoints(a: Answers) {
     // The front page carries the theme directory — the permission-free way to see the active theme.
     if (url.includes('puffergo-probe=theme')) {
       const theme = a.theme === undefined ? 'generatepress' : a.theme;
-      const html = theme ? `<html><head><link href="${SITE}/wp-content/themes/${theme}/style.css"></head></html>` : '<html></html>';
+      const html = theme
+        ? `<html><head><link href="${SITE}/wp-content/themes/${theme}/style.css"></head></html>`
+        : '<html></html>';
       return new Response(html, { status: 200 });
     }
     // Most-specific first: every endpoint URL contains `/wp-json/`, so the bare index must be last.
@@ -225,7 +253,11 @@ describe('puffergo site setup (probe)', () => {
     const dir = await workdir();
     stubEndpoints({ ...READY, theme: 'twentytwentyfive' });
     const out = (await cmdSiteSetup(ctx(dir))) as Record<string, unknown>;
-    expect(out).toMatchObject({ theme: { active: 'twentytwentyfive', state: 'default' }, coreReady: false, ready: false });
+    expect(out).toMatchObject({
+      theme: { active: 'twentytwentyfive', state: 'default' },
+      coreReady: false,
+      ready: false,
+    });
     expect(JSON.stringify(out.problems)).toContain('default theme');
     expect(String(out.next)).toContain('install --customer-said');
   });
@@ -476,12 +508,17 @@ describe('puffergo site setup install', () => {
     expect(init).toHaveLength(1);
     // 默认就导样板：客户第一眼看到的是演示站，不是 Hello world 博客流。
     expect(init[0]!.body).toMatchObject({ url: SITE, import_sample_data: true });
-    expect(out).toMatchObject({ siteInit: { ran: true, theme: { state: 'active', activeBefore: 'twentytwentyfive' } } });
+    expect(out).toMatchObject({
+      siteInit: { ran: true, theme: { state: 'active', activeBefore: 'twentytwentyfive' } },
+    });
   });
 
   it('--no-sample-data is the only way to skip it, and says the site is bare on purpose', async () => {
     const dir = await workdir();
-    const posts = stubEndpoints({ ...READY, setup: { status: 200, body: { theme: { activated: true }, urls: { updated: true } } } });
+    const posts = stubEndpoints({
+      ...READY,
+      setup: { status: 200, body: { theme: { activated: true }, urls: { updated: true } } },
+    });
     const out = (await cmdSiteSetup(
       ctx(dir, ['install'], { 'customer-said': '站上已经有我的内容了', 'no-sample-data': 'true' }),
     )) as Record<string, unknown>;
@@ -493,7 +530,10 @@ describe('puffergo site setup install', () => {
 
   it('--sample-data=false is accepted as the same opt-out', async () => {
     const dir = await workdir();
-    const posts = stubEndpoints({ ...READY, setup: { status: 200, body: { theme: { activated: true }, urls: { updated: true } } } });
+    const posts = stubEndpoints({
+      ...READY,
+      setup: { status: 200, body: { theme: { activated: true }, urls: { updated: true } } },
+    });
     await cmdSiteSetup(ctx(dir, ['install'], { 'customer-said': '别放样板', 'sample-data': 'false' }));
     const init = posts.filter(p => p.url.includes('/puffergo/v1/setup'));
     expect(init[0]!.body).toMatchObject({ import_sample_data: false });
@@ -625,7 +665,11 @@ describe('puffergo site setup install', () => {
       ctx(dir, ['install'], { 'customer-said': '都装上', background: 'none' }),
     )) as Record<string, unknown>;
     const installs = posts.filter(p => p.url.endsWith('/wp-json/wp/v2/plugins'));
-    expect(installs.map(p => (p.body as { slug: string }).slug)).toEqual(['puffergo', 'seo-by-rank-math', 'fluent-smtp']);
+    expect(installs.map(p => (p.body as { slug: string }).slug)).toEqual([
+      'puffergo',
+      'seo-by-rank-math',
+      'fluent-smtp',
+    ]);
     expect(out.background).toBeUndefined();
     expect(vi.mocked(spawn)).not.toHaveBeenCalled();
   });
@@ -679,7 +723,13 @@ describe('the background installer', () => {
     const id = 'job1';
     await writeFile(
       join(jobDir, `${id}.json`),
-      JSON.stringify({ id, site: SITE, plugins: ['seo-by-rank-math', 'fluent-smtp'], state: 'running', startedAt: new Date().toISOString() }),
+      JSON.stringify({
+        id,
+        site: SITE,
+        plugins: ['seo-by-rank-math', 'fluent-smtp'],
+        state: 'running',
+        startedAt: new Date().toISOString(),
+      }),
       'utf8',
     );
 
@@ -691,7 +741,7 @@ describe('the background installer', () => {
     expect(job.finishedAt).toBeTruthy();
   });
 
-  it("a finished job is reported by the next probe, and stops hiding needsInstall", async () => {
+  it('a finished job is reported by the next probe, and stops hiding needsInstall', async () => {
     const dir = await workdir();
     stubEndpoints({ index: { namespaces: ['wp/v2', 'wp-abilities/v1'] }, plugins: { status: 200, body: [] } });
     await mkdir(join(dir, 'jobs'), { recursive: true });
@@ -792,5 +842,75 @@ describe('puffergo site import — 环境自举', () => {
     expect(out).toMatchObject({ ok: false, code: 'needs_manual_install', fix: 'user' });
     if (out.ok) return;
     expect(out.message).toContain('wp-admin');
+  });
+});
+
+/**
+ * 搬站时自动连 PufferGo 账号：授权码 + 已绑定域名 → 平台签一把 Key → 先落本机 → 再写进插件。
+ * 客户不用去后台粘 Key；Key 也绝不进 CLI 的输出（那就是进 AI 上下文）。
+ */
+describe('puffergo site import — 自动连账号', () => {
+  it('没连账号时领 Key、写进插件，Key 只落本机不进输出', async () => {
+    const dir = await workdir();
+    stubEndpoints(READY);
+    const { config } = await resolveSite(dir, undefined);
+
+    const out = await ensureImportReady(ctx(dir), config, { code: 'ABCD-EFGH-IJKL', domain: new URL(SITE).host });
+
+    expect(out.ok).toBe(true);
+    if (!out.ok) return;
+    expect(out.actions.accountKey).toBe('connected');
+
+    const store = JSON.parse(await readFile(join(dir, 'credentials.json'), 'utf8')) as {
+      sites: Record<string, { apiKey?: string }>;
+    };
+    expect(store.sites[SITE].apiKey).toBe('puffer_go_ai_testkey');
+
+    // 最重要的一条：这把 Key 不许出现在任何要交给 AI 的结构里。
+    expect(JSON.stringify(out)).not.toContain('puffer_go_ai_testkey');
+  });
+
+  it('已经连着账号就不动它——不领、不覆盖客户自己的号', async () => {
+    const dir = await workdir();
+    const posts = stubEndpoints(READY);
+    const { config } = await resolveSite(dir, undefined);
+    // 先让站变成「已连接」：模拟客户自己连过。
+    await fetch(`${SITE}/wp-json/puffergo/v1/account/key`, {
+      method: 'POST',
+      body: JSON.stringify({ key: 'puffer_go_ai_existing' }),
+    });
+    posts.length = 0;
+
+    const out = await ensureImportReady(ctx(dir), config, { code: 'ABCD-EFGH-IJKL', domain: new URL(SITE).host });
+
+    expect(out.ok).toBe(true);
+    if (!out.ok) return;
+    expect(out.actions.accountKey).toBeUndefined();
+    expect(posts.some(p => p.url.includes('/api/transfer/account-key'))).toBe(false);
+    expect(posts.some(p => p.url.includes('/puffergo/v1/account/key'))).toBe(false);
+  });
+
+  it('插件拒收（比如插件太旧）时：Key 仍留在本机，重跑能重试，并给一句能照做的话', async () => {
+    const dir = await workdir();
+    stubEndpoints({ ...READY, accountKey: { status: 200, key: 'puffer_go_ai_retry' } });
+    const { config } = await resolveSite(dir, undefined);
+    // 让插件那一端先拒绝一次：账号仍是未连接，Key 写了也不会生效。
+    const original = global.fetch;
+    vi.stubGlobal('fetch', async (url: string, init?: { method?: string; body?: string }) => {
+      if (init?.method === 'POST' && String(url).includes('/puffergo/v1/account/key'))
+        return new Response(JSON.stringify({ code: 'rest_no_route' }), { status: 404 });
+      return original(url as never, init as never);
+    });
+
+    const out = await ensureImportReady(ctx(dir), config, { code: 'ABCD-EFGH-IJKL', domain: new URL(SITE).host });
+
+    expect(out.ok).toBe(true);
+    if (!out.ok) return;
+    expect(out.actions.accountKey).toBe('http_404');
+    expect(out.accountNote).toContain('本机');
+    const store = JSON.parse(await readFile(join(dir, 'credentials.json'), 'utf8')) as {
+      sites: Record<string, { apiKey?: string }>;
+    };
+    expect(store.sites[SITE].apiKey).toBe('puffer_go_ai_retry');
   });
 });
