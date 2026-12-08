@@ -6,8 +6,10 @@
  * finally points WordPress's front page at the imported home page. Nothing is generated: the copy is the
  * copy, byte for byte.
  *
- * Run it against a site that has had `site setup install` (plugin + GeneratePress + design tokens). A
- * site that still runs someone else's theme gets that warning rather than silently looking wrong.
+ * It prepares the target itself first (`ensureImportReady`): installs PufferGo when the site is still a
+ * bare WordPress, switches a stock theme to GeneratePress, generates the design tokens, and installs Rank
+ * Math / FluentSMTP — SEO has to be there *before* the import writes SEO titles and descriptions, or they
+ * are dropped. A site running someone else's theme keeps it: that is someone's design, not a blank slate.
  *
  * Re-running is safe: pages are matched by slug and updated in place, products by key, categories by
  * slug, menu items are recreated only when the target menu is empty.
@@ -29,9 +31,9 @@ import {
   type BundlePage,
   type MediaIndex,
 } from './siteBundle';
-import { client, CodedError, runWith, UsageError, type CmdCtx, type Out } from './siteCmd';
+import { client, CodedError, runWith, type CmdCtx, type Out } from './siteCmd';
 import { resolveSite } from './site';
-import { probe } from './siteSetupCmd';
+import { ensureImportReady } from './siteSetupCmd';
 import type { ContentBlock } from './productTypes';
 import { PRODUCT_CAT_REST_BASE, syncCategories } from './categories';
 import { resolveUpload } from './uploadImage';
@@ -62,33 +64,47 @@ interface SeoShape {
 const IGNORABLE_SLUGS = new Set(['sample-page', 'privacy-policy', 'blog']);
 
 export async function cmdSiteImport(ctx: CmdCtx): Promise<Out> {
-  return runWith(client, ctx, async c => {
-    const arg = ctx.positional[0];
-    const code = (ctx.flags.get('code') || '').trim();
-    if (!arg && !code)
-      throw new UsageError(
+  const arg = ctx.positional[0];
+  const code = (ctx.flags.get('code') || '').trim();
+  if (!arg && !code)
+    return {
+      ok: false,
+      code: 'usage',
+      fix: 'ai',
+      message:
         'usage: puffergo site import <bundle-dir> [--force] [--site <url>] | puffergo site import --code <授权码> [--site <url>]',
-      );
+    };
 
+  // 环境自举必须在连 client 之前：client 一上来就要读插件的能力表（loadSiteSchema），
+  // 目标站还是空的 WordPress 时，这一步就已经失败了。客户要求搬站，就等于同意把搬站
+  // 必需的插件装上——所以这里直接补，不用再去问一遍，也不该让 Prompt 去交代。
+  const targetSite = await resolveSite(ctx.dir, ctx.flags.get('site'));
+  const envReady = await ensureImportReady(ctx, targetSite.config);
+  if (!envReady.ok)
+    return {
+      ok: false,
+      code: envReady.code,
+      fix: envReady.fix,
+      message: envReady.message,
+      ...(envReady.actions ? { actions: envReady.actions } : {}),
+    };
+
+  const credits = await fetchAiCredits(targetSite.config.siteUrl, targetSite.config);
+  if (credits && credits.connected === false)
+    return {
+      ok: false,
+      code: 'site_not_connected',
+      fix: 'user',
+      message:
+        '目标站的 PufferGo 插件装好了，但还没连 PufferGo 账号（组件编译会 401）。到目标站后台 PufferGo → 连接账号，连上再重跑这条命令。',
+    };
+
+  return runWith(client, ctx, async c => {
     // 有码就从服务端取包：源站凭据在我们这边，客户电脑上只拿到内容。
     const bundleDir = code
       ? (await fetchBundleByCode(code, c.siteUrl, ctx.flags.get('api'))).dir
       : resolve(ctx.dir, arg);
     const force = ctx.flags.get('force') === 'true';
-
-    // 目标站没连 PufferGo 账号时，编译组件会 401，整页导入会失败——先在这里说清楚，
-    // 别让客户等到取完包、写完一半才发现。
-    const targetSite = await resolveSite(ctx.dir, ctx.flags.get('site')).catch(() => null);
-    if (targetSite) {
-      const credits = await fetchAiCredits(targetSite.config.siteUrl, targetSite.config);
-      if (credits && credits.connected === false) {
-        throw new CodedError(
-          'site_not_connected',
-          '目标站还没连 PufferGo 账号，导入时组件编译会失败。先到目标站后台 PufferGo → 连接账号（或跑 `puffergo site setup install`），连上再搬。',
-          'user',
-        );
-      }
-    }
 
     let manifest: BundleManifest;
     try {
@@ -113,22 +129,21 @@ export async function cmdSiteImport(ctx: CmdCtx): Promise<Out> {
 
     // The shell the content will be rendered in. Nothing breaks loudly when it differs — the pages just
     // come out with the wrong type scale, wrong colours or a feature missing — so it is said up front.
-    try {
-      const ready = await probe((await resolveSite(ctx.dir, ctx.flags.get('site'))).config);
-      if (ready.design === 'missing')
-        warnings.push('目标站还没生成设计令牌（配色/字体），页面会掉色。先跑 puffergo site setup install。');
-      if ((ready.siteReadiness as { stage?: string } | null)?.stage === 'sample_imported')
-        warnings.push(
-          '目标站导入过样板数据（演示页 / 演示产品）。它们会和搬过来的内容混在一起——先到 wp-admin → PufferGo → 样板数据 里删掉，再导入。',
-        );
-      const theme = ready.theme ?? '';
-      if (theme && !/^(generatepress|puffergo|twentytwenty)/.test(theme))
-        warnings.push(
-          `目标站跑的是主题「${theme}」，不是 PufferGo 的页面壳（GeneratePress）；标题字号、间距、页头页脚会按那个主题来。`,
-        );
-    } catch {
-      /* the probe is advice; an unreachable probe must not stop a move that the abilities can do */
-    }
+    // 读的是刚自举完的真实状态：插件和主题已经在上面补过了，这里只剩「补不了」的那几种。
+    const shell = envReady.probe;
+    if (!shell.seo)
+      warnings.push('目标站还没有 SEO 插件（Rank Math / Yoast），产品和页面的 SEO 标题、描述会写不进去。');
+    if (shell.design === 'missing')
+      warnings.push('目标站还没生成设计令牌（配色/字体），页面会掉色。让 AI 跑一次 puffergo site setup install。');
+    if (shell.siteReadiness?.stage === 'sample_imported')
+      warnings.push(
+        '目标站导入过样板数据（演示页 / 演示产品）。它们会和搬过来的内容混在一起——先到 wp-admin → PufferGo → 样板数据 里删掉，再导入。',
+      );
+    const theme = shell.theme ?? '';
+    if (theme && !/^(generatepress|puffergo|twentytwenty)/.test(theme))
+      warnings.push(
+        `目标站跑的是主题「${theme}」，不是 PufferGo 的页面壳（GeneratePress）；标题字号、间距、页头页脚会按那个主题来。`,
+      );
 
     // ---- what the target already holds -------------------------------------------------------
     const existingPages = (await c.findPosts<{ items?: FoundItem[] }>({ type: 'page' })).items ?? [];
@@ -584,6 +599,12 @@ export async function cmdSiteImport(ctx: CmdCtx): Promise<Out> {
       ok: true,
       bundle: bundleDir,
       target: c.siteUrl,
+      // 环境是这条命令自己补的：客户看到「插件/主题是自动装的」，才明白没有让他去后台点。
+      environment: {
+        ...(Object.keys(envReady.actions).length ? { prepared: envReady.actions } : {}),
+        theme: envReady.probe.theme,
+        ...(envReady.siteInit && !envReady.siteInit.ran ? { note: envReady.siteInit.note } : {}),
+      },
       pages: pageResults,
       posts: postResults,
       products: productResults,

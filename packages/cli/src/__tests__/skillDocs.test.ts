@@ -56,6 +56,22 @@ describe('SKILL.md 两份共用的段落', () => {
   });
 });
 
+describe('区块写作参考三份一致', () => {
+  // `skill-refs/blocks` 是唯一真源；bundle 会把它抄进三个技能。抄完没人核对就会漂，这里兜住。
+  const SOURCE = join(import.meta.dirname, '..', '..', 'skill-refs', 'blocks');
+  const SKILLS = ['puffergo-wordpress-deploy', 'puffergo-wordpress-content', 'puffergo-wordpress-products'];
+  const FILES = ['blocks.md', 'prose.md', 'static.md'];
+
+  it('每个技能的 references/blocks 都和 skill-refs 一致', () => {
+    for (const skill of SKILLS)
+      for (const file of FILES)
+        expect(
+          readFileSync(join(SKILLS_DIR, skill, 'references', 'blocks', file), 'utf8'),
+          `${skill}/references/blocks/${file} 和 skill-refs 不一致，跑 pnpm -F puffergo bundle`,
+        ).toBe(readFileSync(join(SOURCE, file), 'utf8'));
+  });
+});
+
 describe('四个技能必须互相知道', () => {
   const ALL = [
     'puffergo-wordpress-deploy',

@@ -667,15 +667,21 @@ interface SiteInitResult {
  * 换主题是不可逆地打乱版式，所以只在安全时跑：已经是 GeneratePress、或者站点还在 WordPress 自带
  * 主题上（没人在上面做过设计）。已有自定义主题的站一律不碰，除非客户明确要 `--activate-theme`。
  */
-async function runSiteInit(ctx: CmdCtx, cfg: SiloConfig, before: ProbeResult): Promise<SiteInitResult> {
-  const url = normalizeUrl(ctx.flags.get('url') ?? cfg.siteUrl);
+async function runSiteInit(
+  ctx: CmdCtx,
+  cfg: SiloConfig,
+  before: ProbeResult,
+  overrides: { url?: string; activateTheme?: boolean; sampleData?: boolean } = {},
+): Promise<SiteInitResult> {
+  const url = normalizeUrl(overrides.url ?? ctx.flags.get('url') ?? cfg.siteUrl);
   const theme = themeState(before.theme);
-  const force = ctx.flags.get('activate-theme') === 'true';
+  const force = overrides.activateTheme ?? ctx.flags.get('activate-theme') === 'true';
   // 样板数据默认导：建完站客户第一眼看的就是首页，空站 + Hello world 比「假内容」更糟。
   // 关掉的唯一方式是显式 `--no-sample-data`（`--sample-data=false` 也认）。
   // 客户站上已经有自己的东西时，用 `--no-sample-data` 跳过，避免凭空多出别人的案例。
   const sampleFlag = ctx.flags.get('sample-data');
-  const wantsSample = ctx.flags.get('no-sample-data') !== 'true' && sampleFlag !== 'false';
+  const wantsSample =
+    overrides.sampleData ?? (ctx.flags.get('no-sample-data') !== 'true' && sampleFlag !== 'false');
 
   if (!force && (theme === 'custom' || theme === 'unknown')) {
     return {
@@ -750,6 +756,95 @@ async function runSiteInit(ctx: CmdCtx, cfg: SiloConfig, before: ProbeResult): P
         }
       : {}),
   };
+}
+
+/**
+ * `puffergo site import` 的前置：把目标站补到「能导」的状态。
+ *
+ * 客户要求搬站，就已经同意把搬站必需的插件装上——没有 PufferGo 插件，导入连接口都没有，
+ * 所以这一步没有「先问一句再装」的余地。和 `site setup install` 只差两处：
+ *   · 不装 SEO / SMTP 插件 —— 搬站用不到，不该顺手改人家的站；
+ *   · 不导样板数据 —— 样板会和搬过来的内容混在一起。
+ * 主题仍按安全规则：已经是 GeneratePress、或还在 WordPress 自带主题上才换。
+ */
+export async function ensureImportReady(
+  ctx: CmdCtx,
+  cfg: SiloConfig,
+): Promise<
+  | { ok: true; probe: ProbeResult; actions: Record<string, string>; siteInit: SiteInitResult | null }
+  | { ok: false; code: string; fix: 'user' | 'ai'; message: string; actions?: Record<string, string> }
+> {
+  const before = await probe(cfg);
+  if (!before.connected)
+    return {
+      ok: false,
+      code: 'not_logged_in',
+      fix: 'user',
+      message: '保存的应用密码验证不过 —— 重新连接一次这个站，再重跑。',
+    };
+
+  const wp = new WpClient(nodeNetwork, {
+    siteUrl: cfg.siteUrl,
+    username: cfg.username,
+    appPassword: cfg.appPassword,
+  });
+  const actions: Record<string, string> = {};
+  let after = before;
+  if (before.puffergo !== 'active') {
+    try {
+      actions.puffergo = (await wp.ensurePluginActive(PUFFERGO_SLUG)).action;
+    } catch (e) {
+      if (e instanceof WpHttpError && (e.status === 401 || e.status === 403))
+        return {
+          ok: false,
+          code: 'needs_manual_install',
+          fix: 'user',
+          actions,
+          message:
+            '目标站还没装 PufferGo 插件，当前账号也没有装插件的权限。换管理员账号连一次，或在 wp-admin → 插件 → 安装插件 里搜 PufferGo 装上并启用，然后重跑。',
+        };
+      if (e instanceof WpHttpError)
+        return {
+          ok: false,
+          code: 'plugin_install_failed',
+          fix: 'user',
+          actions,
+          message: `装 PufferGo 插件失败（HTTP ${e.status}）：多半是主机不让写插件目录，或者站连不上 wordpress.org。在 wp-admin → 插件 → 安装插件 里手动装一次最快。`,
+        };
+      throw e;
+    }
+    after = await probe(cfg);
+  }
+
+  // 主题 / 站点地址 / 设计令牌。样板数据一律不导：那会和搬过来的内容混在一起。
+  const siteInit = await runSiteInit(ctx, cfg, after, { sampleData: false });
+
+  // SEO 和邮件插件装完这次，后面写 SEO 字段、收询盘就不用再回来补。
+  // 必须同步装：导入时产品/页面的 SEO 标题和描述要写进去，目标站没有 SEO 插件就会被丢掉。
+  // 站上已经有 Yoast / Rank Math 就留着不动——PufferGo 写当前生效的那个。
+  if (after.seo) actions.rankMath = `kept_${after.seo}_active`;
+  else await bestEffortInstall(wp, RANKMATH_SLUG, actions, 'seo-by-rank-math');
+  await bestEffortInstall(wp, FLUENT_SMTP_SLUG, actions, 'fluent-smtp');
+
+  // 装完重探一次：以站点自报的状态为准，别拿装之前的快照当结果。
+  return { ok: true, probe: await probe(cfg), actions, siteInit };
+}
+
+/**
+ * 安装白名单里的「搬站顺手补齐」插件：装不上不拖垮整个搬站——目标站缺个邮件插件，
+ * 页面已经能搬；失败原因记进 actions，调用方据此提一句。
+ */
+async function bestEffortInstall(
+  wp: WpClient,
+  slug: string,
+  actions: Record<string, string>,
+  key: string,
+): Promise<void> {
+  try {
+    actions[key] = (await wp.ensurePluginActive(slug)).action;
+  } catch (e) {
+    actions[key] = e instanceof WpHttpError ? `http_${e.status}` : 'error';
+  }
 }
 
 // ---- install ---------------------------------------------------------------

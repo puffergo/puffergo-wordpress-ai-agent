@@ -7537,7 +7537,7 @@ function runningUnderSandboxShim(nodeOptions = process.env.NODE_OPTIONS, execArg
 }
 
 // src/buildId.ts
-var BUILD = "1.9.0+g03b6434";
+var BUILD = "1.9.0+ge5ee150";
 
 // src/lib/locate.ts
 import { statSync } from "node:fs";
@@ -16515,12 +16515,12 @@ async function cmdBgInstall(jobId, siteUrl, dir2) {
     finishedAt: (/* @__PURE__ */ new Date()).toISOString()
   });
 }
-async function runSiteInit(ctx, cfg, before) {
-  const url = normalizeUrl(ctx.flags.get("url") ?? cfg.siteUrl);
+async function runSiteInit(ctx, cfg, before, overrides = {}) {
+  const url = normalizeUrl(overrides.url ?? ctx.flags.get("url") ?? cfg.siteUrl);
   const theme = themeState(before.theme);
-  const force = ctx.flags.get("activate-theme") === "true";
+  const force = overrides.activateTheme ?? ctx.flags.get("activate-theme") === "true";
   const sampleFlag = ctx.flags.get("sample-data");
-  const wantsSample = ctx.flags.get("no-sample-data") !== "true" && sampleFlag !== "false";
+  const wantsSample = overrides.sampleData ?? (ctx.flags.get("no-sample-data") !== "true" && sampleFlag !== "false");
   if (!force && (theme === "custom" || theme === "unknown")) {
     return {
       ran: false,
@@ -16579,6 +16579,59 @@ async function runSiteInit(ctx, cfg, before) {
       }
     } : {}
   };
+}
+async function ensureImportReady(ctx, cfg) {
+  const before = await probe(cfg);
+  if (!before.connected)
+    return {
+      ok: false,
+      code: "not_logged_in",
+      fix: "user",
+      message: "\u4FDD\u5B58\u7684\u5E94\u7528\u5BC6\u7801\u9A8C\u8BC1\u4E0D\u8FC7 \u2014\u2014 \u91CD\u65B0\u8FDE\u63A5\u4E00\u6B21\u8FD9\u4E2A\u7AD9\uFF0C\u518D\u91CD\u8DD1\u3002"
+    };
+  const wp = new WpClient(nodeNetwork, {
+    siteUrl: cfg.siteUrl,
+    username: cfg.username,
+    appPassword: cfg.appPassword
+  });
+  const actions = {};
+  let after = before;
+  if (before.puffergo !== "active") {
+    try {
+      actions.puffergo = (await wp.ensurePluginActive(PUFFERGO_SLUG)).action;
+    } catch (e) {
+      if (e instanceof WpHttpError && (e.status === 401 || e.status === 403))
+        return {
+          ok: false,
+          code: "needs_manual_install",
+          fix: "user",
+          actions,
+          message: "\u76EE\u6807\u7AD9\u8FD8\u6CA1\u88C5 PufferGo \u63D2\u4EF6\uFF0C\u5F53\u524D\u8D26\u53F7\u4E5F\u6CA1\u6709\u88C5\u63D2\u4EF6\u7684\u6743\u9650\u3002\u6362\u7BA1\u7406\u5458\u8D26\u53F7\u8FDE\u4E00\u6B21\uFF0C\u6216\u5728 wp-admin \u2192 \u63D2\u4EF6 \u2192 \u5B89\u88C5\u63D2\u4EF6 \u91CC\u641C PufferGo \u88C5\u4E0A\u5E76\u542F\u7528\uFF0C\u7136\u540E\u91CD\u8DD1\u3002"
+        };
+      if (e instanceof WpHttpError)
+        return {
+          ok: false,
+          code: "plugin_install_failed",
+          fix: "user",
+          actions,
+          message: `\u88C5 PufferGo \u63D2\u4EF6\u5931\u8D25\uFF08HTTP ${e.status}\uFF09\uFF1A\u591A\u534A\u662F\u4E3B\u673A\u4E0D\u8BA9\u5199\u63D2\u4EF6\u76EE\u5F55\uFF0C\u6216\u8005\u7AD9\u8FDE\u4E0D\u4E0A wordpress.org\u3002\u5728 wp-admin \u2192 \u63D2\u4EF6 \u2192 \u5B89\u88C5\u63D2\u4EF6 \u91CC\u624B\u52A8\u88C5\u4E00\u6B21\u6700\u5FEB\u3002`
+        };
+      throw e;
+    }
+    after = await probe(cfg);
+  }
+  const siteInit = await runSiteInit(ctx, cfg, after, { sampleData: false });
+  if (after.seo) actions.rankMath = `kept_${after.seo}_active`;
+  else await bestEffortInstall(wp, RANKMATH_SLUG, actions, "seo-by-rank-math");
+  await bestEffortInstall(wp, FLUENT_SMTP_SLUG, actions, "fluent-smtp");
+  return { ok: true, probe: await probe(cfg), actions, siteInit };
+}
+async function bestEffortInstall(wp, slug, actions, key) {
+  try {
+    actions[key] = (await wp.ensurePluginActive(slug)).action;
+  } catch (e) {
+    actions[key] = e instanceof WpHttpError ? `http_${e.status}` : "error";
+  }
 }
 var SAMPLE_LABELS = {
   puffergo_product: "products",
@@ -18815,26 +18868,36 @@ async function fetchBundleByCode(code, targetSiteUrl, api) {
 // src/lib/siteImportCmd.ts
 var IGNORABLE_SLUGS = /* @__PURE__ */ new Set(["sample-page", "privacy-policy", "blog"]);
 async function cmdSiteImport(ctx) {
+  const arg = ctx.positional[0];
+  const code = (ctx.flags.get("code") || "").trim();
+  if (!arg && !code)
+    return {
+      ok: false,
+      code: "usage",
+      fix: "ai",
+      message: "usage: puffergo site import <bundle-dir> [--force] [--site <url>] | puffergo site import --code <\u6388\u6743\u7801> [--site <url>]"
+    };
+  const targetSite = await resolveSite2(ctx.dir, ctx.flags.get("site"));
+  const envReady = await ensureImportReady(ctx, targetSite.config);
+  if (!envReady.ok)
+    return {
+      ok: false,
+      code: envReady.code,
+      fix: envReady.fix,
+      message: envReady.message,
+      ...envReady.actions ? { actions: envReady.actions } : {}
+    };
+  const credits = await fetchAiCredits(targetSite.config.siteUrl, targetSite.config);
+  if (credits && credits.connected === false)
+    return {
+      ok: false,
+      code: "site_not_connected",
+      fix: "user",
+      message: "\u76EE\u6807\u7AD9\u7684 PufferGo \u63D2\u4EF6\u88C5\u597D\u4E86\uFF0C\u4F46\u8FD8\u6CA1\u8FDE PufferGo \u8D26\u53F7\uFF08\u7EC4\u4EF6\u7F16\u8BD1\u4F1A 401\uFF09\u3002\u5230\u76EE\u6807\u7AD9\u540E\u53F0 PufferGo \u2192 \u8FDE\u63A5\u8D26\u53F7\uFF0C\u8FDE\u4E0A\u518D\u91CD\u8DD1\u8FD9\u6761\u547D\u4EE4\u3002"
+    };
   return runWith(client, ctx, async (c) => {
-    const arg = ctx.positional[0];
-    const code = (ctx.flags.get("code") || "").trim();
-    if (!arg && !code)
-      throw new UsageError(
-        "usage: puffergo site import <bundle-dir> [--force] [--site <url>] | puffergo site import --code <\u6388\u6743\u7801> [--site <url>]"
-      );
     const bundleDir2 = code ? (await fetchBundleByCode(code, c.siteUrl, ctx.flags.get("api"))).dir : resolve16(ctx.dir, arg);
     const force = ctx.flags.get("force") === "true";
-    const targetSite = await resolveSite2(ctx.dir, ctx.flags.get("site")).catch(() => null);
-    if (targetSite) {
-      const credits = await fetchAiCredits(targetSite.config.siteUrl, targetSite.config);
-      if (credits && credits.connected === false) {
-        throw new CodedError(
-          "site_not_connected",
-          "\u76EE\u6807\u7AD9\u8FD8\u6CA1\u8FDE PufferGo \u8D26\u53F7\uFF0C\u5BFC\u5165\u65F6\u7EC4\u4EF6\u7F16\u8BD1\u4F1A\u5931\u8D25\u3002\u5148\u5230\u76EE\u6807\u7AD9\u540E\u53F0 PufferGo \u2192 \u8FDE\u63A5\u8D26\u53F7\uFF08\u6216\u8DD1 `puffergo site setup install`\uFF09\uFF0C\u8FDE\u4E0A\u518D\u642C\u3002",
-          "user"
-        );
-      }
-    }
     let manifest;
     try {
       manifest = await readJson(join19(bundleDir2, "manifest.json"));
@@ -18855,21 +18918,20 @@ async function cmdSiteImport(ctx) {
     const targetOrigin = originOf(c.siteUrl);
     const sourceOrigin = manifest.source.origin;
     const warnings = [];
-    try {
-      const ready = await probe((await resolveSite2(ctx.dir, ctx.flags.get("site"))).config);
-      if (ready.design === "missing")
-        warnings.push("\u76EE\u6807\u7AD9\u8FD8\u6CA1\u751F\u6210\u8BBE\u8BA1\u4EE4\u724C\uFF08\u914D\u8272/\u5B57\u4F53\uFF09\uFF0C\u9875\u9762\u4F1A\u6389\u8272\u3002\u5148\u8DD1 puffergo site setup install\u3002");
-      if (ready.siteReadiness?.stage === "sample_imported")
-        warnings.push(
-          "\u76EE\u6807\u7AD9\u5BFC\u5165\u8FC7\u6837\u677F\u6570\u636E\uFF08\u6F14\u793A\u9875 / \u6F14\u793A\u4EA7\u54C1\uFF09\u3002\u5B83\u4EEC\u4F1A\u548C\u642C\u8FC7\u6765\u7684\u5185\u5BB9\u6DF7\u5728\u4E00\u8D77\u2014\u2014\u5148\u5230 wp-admin \u2192 PufferGo \u2192 \u6837\u677F\u6570\u636E \u91CC\u5220\u6389\uFF0C\u518D\u5BFC\u5165\u3002"
-        );
-      const theme = ready.theme ?? "";
-      if (theme && !/^(generatepress|puffergo|twentytwenty)/.test(theme))
-        warnings.push(
-          `\u76EE\u6807\u7AD9\u8DD1\u7684\u662F\u4E3B\u9898\u300C${theme}\u300D\uFF0C\u4E0D\u662F PufferGo \u7684\u9875\u9762\u58F3\uFF08GeneratePress\uFF09\uFF1B\u6807\u9898\u5B57\u53F7\u3001\u95F4\u8DDD\u3001\u9875\u5934\u9875\u811A\u4F1A\u6309\u90A3\u4E2A\u4E3B\u9898\u6765\u3002`
-        );
-    } catch {
-    }
+    const shell = envReady.probe;
+    if (!shell.seo)
+      warnings.push("\u76EE\u6807\u7AD9\u8FD8\u6CA1\u6709 SEO \u63D2\u4EF6\uFF08Rank Math / Yoast\uFF09\uFF0C\u4EA7\u54C1\u548C\u9875\u9762\u7684 SEO \u6807\u9898\u3001\u63CF\u8FF0\u4F1A\u5199\u4E0D\u8FDB\u53BB\u3002");
+    if (shell.design === "missing")
+      warnings.push("\u76EE\u6807\u7AD9\u8FD8\u6CA1\u751F\u6210\u8BBE\u8BA1\u4EE4\u724C\uFF08\u914D\u8272/\u5B57\u4F53\uFF09\uFF0C\u9875\u9762\u4F1A\u6389\u8272\u3002\u8BA9 AI \u8DD1\u4E00\u6B21 puffergo site setup install\u3002");
+    if (shell.siteReadiness?.stage === "sample_imported")
+      warnings.push(
+        "\u76EE\u6807\u7AD9\u5BFC\u5165\u8FC7\u6837\u677F\u6570\u636E\uFF08\u6F14\u793A\u9875 / \u6F14\u793A\u4EA7\u54C1\uFF09\u3002\u5B83\u4EEC\u4F1A\u548C\u642C\u8FC7\u6765\u7684\u5185\u5BB9\u6DF7\u5728\u4E00\u8D77\u2014\u2014\u5148\u5230 wp-admin \u2192 PufferGo \u2192 \u6837\u677F\u6570\u636E \u91CC\u5220\u6389\uFF0C\u518D\u5BFC\u5165\u3002"
+      );
+    const theme = shell.theme ?? "";
+    if (theme && !/^(generatepress|puffergo|twentytwenty)/.test(theme))
+      warnings.push(
+        `\u76EE\u6807\u7AD9\u8DD1\u7684\u662F\u4E3B\u9898\u300C${theme}\u300D\uFF0C\u4E0D\u662F PufferGo \u7684\u9875\u9762\u58F3\uFF08GeneratePress\uFF09\uFF1B\u6807\u9898\u5B57\u53F7\u3001\u95F4\u8DDD\u3001\u9875\u5934\u9875\u811A\u4F1A\u6309\u90A3\u4E2A\u4E3B\u9898\u6765\u3002`
+      );
     const existingPages = (await c.findPosts({ type: "page" })).items ?? [];
     const pageBySlug = new Map(existingPages.map((p) => [p.slug, p]));
     const bundlePages = await readEntries(join19(bundleDir2, "pages"), "page.json");
@@ -19235,6 +19297,12 @@ async function cmdSiteImport(ctx) {
       ok: true,
       bundle: bundleDir2,
       target: c.siteUrl,
+      // 环境是这条命令自己补的：客户看到「插件/主题是自动装的」，才明白没有让他去后台点。
+      environment: {
+        ...Object.keys(envReady.actions).length ? { prepared: envReady.actions } : {},
+        theme: envReady.probe.theme,
+        ...envReady.siteInit && !envReady.siteInit.ran ? { note: envReady.siteInit.note } : {}
+      },
       pages: pageResults,
       posts: postResults,
       products: productResults,

@@ -14,8 +14,9 @@ import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
-import { cmdSiteSetup, cmdBgInstall } from '../lib/siteSetupCmd';
+import { cmdSiteSetup, cmdBgInstall, ensureImportReady } from '../lib/siteSetupCmd';
 import { writeActiveDomain } from '../adapters/fileStore';
+import { resolveSite } from '../lib/site';
 
 // The background installer spawns a detached copy of this script. Keep vitest from doing that for real:
 // the spawn is asserted on, the job logic itself is exercised by calling `cmdBgInstall` directly.
@@ -729,5 +730,67 @@ describe('puffergo site setup usage', () => {
     stubEndpoints(READY);
     const out = await cmdSiteSetup(ctx(dir));
     expect(out).toMatchObject({ ok: false, code: 'no_site' });
+  });
+});
+
+/**
+ * `site import` 的前置自举：目标站是个空 WordPress 时，命令自己把插件/主题补齐，
+ * 不再要求 Prompt 里交代「缺什么你自己装」，也不需要客户先跑一遍 site setup install。
+ */
+describe('puffergo site import — 环境自举', () => {
+  it('空站：装 PufferGo、跑初始化，但绝不导样板数据', async () => {
+    const dir = await workdir();
+    const posts = stubEndpoints({
+      index: { namespaces: ['wp/v2', 'wp-abilities/v1'] },
+      plugins: { status: 200, body: [] },
+      theme: 'twentytwentyfour',
+    });
+    const { config } = await resolveSite(dir, undefined);
+    const out = await ensureImportReady(ctx(dir), config);
+
+    expect(out.ok).toBe(true);
+    if (!out.ok) return;
+    expect(out.actions.puffergo).toBe('installed');
+
+    const setup = posts.find(p => p.url.includes('/puffergo/v1/setup'));
+    expect(setup).toBeTruthy();
+    // 搬站导样板数据会把演示页和真实内容混在一起——必须是 false。
+    expect((setup!.body as { import_sample_data?: boolean }).import_sample_data).toBe(false);
+    // 一次把后面要用的都补齐：PufferGo、SEO、邮件。少一个，后面写 SEO 字段或收询盘又得回来补。
+    const slugs = posts.filter(p => p.url.includes('/wp/v2/plugins')).map(p => (p.body as { slug?: string }).slug);
+    expect(slugs).toEqual(['puffergo', 'seo-by-rank-math', 'fluent-smtp']);
+  });
+
+  it('插件已在、主题是默认主题：只跑初始化，不重复装插件', async () => {
+    const dir = await workdir();
+    const posts = stubEndpoints({
+      ...READY,
+      theme: 'twentytwentythree',
+    });
+    const { config } = await resolveSite(dir, undefined);
+    const out = await ensureImportReady(ctx(dir), config);
+
+    expect(out.ok).toBe(true);
+    if (!out.ok) return;
+    // 站上已经有 Rank Math：不重复装，留着客户在用的那个。
+    expect(out.actions.rankMath).toBe('kept_rankmath_active');
+    const slugs = posts.filter(p => p.url.includes('/wp/v2/plugins')).map(p => (p.body as { slug?: string }).slug);
+    expect(slugs).toEqual(['fluent-smtp']);
+    expect(posts.some(p => p.url.includes('/puffergo/v1/setup'))).toBe(true);
+  });
+
+  it('账号没装插件权限：给 needs_manual_install 和一句能照做的出路，不半途装', async () => {
+    const dir = await workdir();
+    stubEndpoints({
+      index: { namespaces: ['wp/v2', 'wp-abilities/v1'] },
+      plugins: { status: 403, body: { code: 'rest_forbidden' } },
+      theme: 'twentytwentyfour',
+    });
+    const { config } = await resolveSite(dir, undefined);
+    const out = await ensureImportReady(ctx(dir), config);
+
+    expect(out).toMatchObject({ ok: false, code: 'needs_manual_install', fix: 'user' });
+    if (out.ok) return;
+    expect(out.message).toContain('wp-admin');
   });
 });
