@@ -288,6 +288,73 @@ export async function cmdContentCheck(ctx: CmdCtx): Promise<Out> {
           message: `整页有 ${h1} 个 H1（应该只有一个）。`,
           fix: 'ai',
         });
+
+      // 渲染后才有的事实：站内数据里看不到，只有页面真的输出成 HTML 才存在。
+      if (rendered) {
+        const facts = renderedFacts(rendered, full.permalink ?? post.permalink ?? '');
+        if (!facts.lang)
+          local.push({
+            id: post.id,
+            page: name,
+            code: 'no_lang',
+            severity: 'warn',
+            where: 'html',
+            message: '页面没声明语言（<html lang>），搜索引擎和朗读器都得自己猜。',
+            fix: 'ai',
+          });
+        if (facts.mixedContent.length)
+          local.push({
+            id: post.id,
+            page: name,
+            code: 'mixed_content',
+            severity: 'warn',
+            where: 'html',
+            message: `这页是 https，但还在加载 http 资源：${facts.mixedContent.slice(0, 3).join('、')}。浏览器会拦，访客可能看到破图。`,
+            fix: 'ai',
+          });
+        if (facts.jsonLd.blocks === 0)
+          local.push({
+            id: post.id,
+            page: name,
+            code: 'no_json_ld',
+            severity: 'info',
+            where: 'html',
+            message:
+              '这页没有任何结构化数据（JSON-LD）：搜索引擎还能靠正文猜，AI 搜索基本认不出「你是谁、卖什么、在哪」。',
+            fix: 'ai',
+          });
+        if (facts.jsonLd.invalid)
+          local.push({
+            id: post.id,
+            page: name,
+            code: 'invalid_json_ld',
+            severity: 'warn',
+            where: 'html',
+            message: `页面上有 ${facts.jsonLd.invalid} 段结构化数据解析不出来（JSON 写错），搜索引擎读不懂就等于没有。`,
+            fix: 'ai',
+          });
+        // 空壳判定：JS 渲染的页面抓下来几乎没字，AI 和爬虫看到的就是这个。
+        if (facts.wordCount < 60)
+          local.push({
+            id: post.id,
+            page: name,
+            code: 'empty_rendered',
+            severity: 'error',
+            where: 'html',
+            message: `不执行 JS 直接抓，正文只有约 ${facts.wordCount} 字（阈值 60）：内容可能全靠前端渲染，搜索引擎和 AI 抓到的是空壳。`,
+            fix: 'ai',
+          });
+        else if (facts.wordCount < 200)
+          local.push({
+            id: post.id,
+            page: name,
+            code: 'thin_rendered',
+            severity: 'info',
+            where: 'html',
+            message: `不执行 JS 直接抓，正文约 ${facts.wordCount} 字（阈值 200）。不算错误，但这页能提供给搜索引擎的内容偏少。`,
+            fix: 'ai',
+          });
+      }
       findings.push(...local);
     }
 
@@ -491,6 +558,104 @@ export function linksOf(block: PageBlock): string[] {
       !/^\/(wp-content|wp-includes|wp-admin)\//i.test(link) &&
       !/\.(jpe?g|png|webp|gif|svg|pdf|mp4|webm|css|js|ico)(\?|#|$)/i.test(link),
   );
+}
+
+// ---------------------------------------------------------------------------
+// 渲染后的事实：这些只有拿到真实 HTML 才判得了，读插件里的内容数据看不出来
+// ---------------------------------------------------------------------------
+
+export interface RenderedFacts {
+  /** <html lang>：空串表示页面没声明语言。 */
+  lang: string;
+  /** 正文大致的字数（英文按词、中文按字折半算），用来发现「靠 JS 渲染的空壳」。 */
+  wordCount: number;
+  /** https 页面里夹着的 http:// 资源地址（最多列 5 个）。 */
+  mixedContent: string[];
+  /** JSON-LD：几段、解析不出几段、出现了哪些 @type。 */
+  jsonLd: { blocks: number; invalid: number; types: string[] };
+}
+
+/** 去标签后的正文：脚本、样式、注释都不算内容。 */
+export function visibleText(html: string): string {
+  return (html ?? '')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** 字数：英文按空白切词，中日韩按字算（两字约合一词，避免中文页被当成空壳）。 */
+export function wordCount(text: string): number {
+  const cjk = (text.match(/[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/g) ?? []).length;
+  const latin = text
+    .replace(/[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+  return latin + Math.ceil(cjk / 2);
+}
+
+/** JSON-LD 里的 @type（含 @graph 里的），去重。 */
+function jsonLdTypes(value: unknown, out: Set<string>): void {
+  if (Array.isArray(value)) {
+    for (const item of value) jsonLdTypes(item, out);
+    return;
+  }
+  if (!value || typeof value !== 'object') return;
+  const node = value as Record<string, unknown>;
+  const type = node['@type'];
+  if (typeof type === 'string') out.add(type);
+  else if (Array.isArray(type)) for (const t of type) if (typeof t === 'string') out.add(t);
+  if (node['@graph']) jsonLdTypes(node['@graph'], out);
+}
+
+/**
+ * 从渲染后的 HTML 里取四件事：语言声明、正文量、混合内容、结构化数据。
+ * 全是「站内数据里看不到、只有页面真的输出成 HTML 才存在」的事实。
+ */
+export function renderedFacts(html: string, pageUrl: string): RenderedFacts {
+  const text = html ?? '';
+  const lang = (text.match(/<html[^>]*\blang\s*=\s*["']([^"']*)["']/i)?.[1] ?? '').trim();
+  const body = visibleText(text);
+
+  const mixed = new Set<string>();
+  if (/^https:/i.test(pageUrl)) {
+    const attr = /(?:src|href)\s*=\s*["'](http:\/\/[^"'\s>]+)["']/gi;
+    for (const m of text.matchAll(attr)) {
+      if (!/^http:\/\/(localhost|127\.0\.0\.1)/i.test(m[1])) mixed.add(m[1]);
+    }
+    const css = /url\(\s*["']?(http:\/\/[^"')\s]+)/gi;
+    for (const m of text.matchAll(css)) {
+      if (!/^http:\/\/(localhost|127\.0\.0\.1)/i.test(m[1])) mixed.add(m[1]);
+    }
+  }
+
+  const types = new Set<string>();
+  let blocks = 0;
+  let invalid = 0;
+  for (const m of text.matchAll(/<script[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    blocks += 1;
+    try {
+      jsonLdTypes(JSON.parse(m[1]), types);
+    } catch {
+      invalid += 1;
+    }
+  }
+
+  return {
+    lang,
+    wordCount: wordCount(body),
+    mixedContent: [...mixed].slice(0, 5),
+    jsonLd: { blocks, invalid, types: [...types] },
+  };
 }
 
 /** H1 个数：模板里有几个就看几个，跟渲染结果一致。 */

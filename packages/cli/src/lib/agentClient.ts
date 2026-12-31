@@ -330,6 +330,26 @@ export class AgentClient {
     return this.read('get-site-profile');
   }
 
+  /** Every registered site setting and its current value, plus the catalog (what can be written). */
+  getSiteConfig<T = unknown>(): Promise<T> {
+    return this.read('get-site-config');
+  }
+
+  /** The plugin's refreshable caches (GET /puffergo/v1/cache/resources): id, label, description. */
+  listCacheResources<T = unknown>(): Promise<T> {
+    return this.call('GET', '/cache/resources', undefined, this.puffergoBase);
+  }
+
+  /** Drop one or more plugin-side caches (POST /puffergo/v1/cache/refresh). e.g. ['sitemap']. */
+  refreshCache<T = unknown>(resources: string[]): Promise<T> {
+    return this.call('POST', '/cache/refresh', { resources }, this.puffergoBase);
+  }
+
+  /** Change settings by field id; each goes through the module that owns it. */
+  updateSiteConfig<T = unknown>(changes: Record<string, unknown>): Promise<T> {
+    return this.write('update-site-config', { changes });
+  }
+
   validateSiteProfile<T = unknown>(profile: unknown): Promise<T> {
     return this.write('validate-site-profile', { profile });
   }
@@ -416,6 +436,16 @@ export class AgentClient {
   }
 
   /** POST /wp/v2/media — outside the puffergo/v1 namespace, so bypasses `base`. */
+  /** Gives an attachment a readable title (WordPress defaults it to the file name). */
+  async updateMediaTitle(id: number, title: string): Promise<void> {
+    const url = `${this.cfg.siteUrl.replace(/\/+$/, '')}/wp-json/wp/v2/media/${id}`;
+    await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: this.authHeader },
+      body: JSON.stringify({ title }),
+    });
+  }
+
   async uploadMedia(bytes: Uint8Array, filename: string, mimeType: string): Promise<{ id: number; url: string }> {
     const url = `${this.cfg.siteUrl.replace(/\/+$/, '')}/wp-json/wp/v2/media`;
     const res = await fetch(url, {

@@ -15,6 +15,7 @@ import { client, runWith, UsageError, customerSaid, isLive, liveLockedMessage, t
 import { editLiveAllowed } from './site';
 import { wholeBlock, type FullBlock } from './blockInsert';
 import { cmdCreate } from './pagesCmd';
+import { refreshSitemapQuietly } from './siteSitemapCmd';
 import { cmdContentCheck } from './contentCheck';
 import type { ContentBlock } from './productTypes';
 
@@ -452,7 +453,9 @@ export function cmdContentApply(ctx: CmdCtx): Promise<Out> {
       blocks,
       baseModified: current.baseModified,
     });
-    return { ok: true, id, blocks: updated.blocks, backup, changed: blocks.length };
+    // 写入后顺手清一次 sitemap 缓存（已发布页面的 lastmod 才会更新）。
+    const sitemap = await refreshSitemapQuietly(c);
+    return { ok: true, id, blocks: updated.blocks, backup, changed: blocks.length, sitemap };
   });
 }
 

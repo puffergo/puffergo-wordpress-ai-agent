@@ -73,6 +73,12 @@ import { cmdSiteBuild, SITE_BUILD_USAGE } from './lib/siteBuildCmd';
 import { cmdAccountCredits, ACCOUNT_USAGE } from './lib/accountCmd';
 import { cmdSitePassword, SITE_PASSWORD_USAGE } from './lib/sitePasswordCmd';
 import { cmdSiteImport } from './lib/siteImportCmd';
+import { cmdSiteVerify } from './lib/siteVerifyCmd';
+import { cmdSiteDoctor } from './lib/siteDoctorCmd';
+import { cmdSiteCheck, SITE_CHECK_USAGE } from './lib/siteCheckCmd';
+import { cmdSiteSitemapRefresh, SITE_SITEMAP_USAGE } from './lib/siteSitemapCmd';
+import { cmdSiteFinish, SITE_FINISH_USAGE } from './lib/siteFinishCmd';
+import { cmdConfigGet, cmdConfigSet, CONFIG_USAGE } from './lib/configCmd';
 import { getSiteCommand } from './lib/siteRegistry';
 import { cmdPlugins, PLUGINS_USAGE } from './lib/pluginsCmd';
 import { cmdMedia, MEDIA_USAGE } from './lib/mediaCmd';
@@ -145,6 +151,7 @@ const group =
     'analytics',
     'pages',
     'content',
+    'config',
     'profile',
     'menu',
     'chrome',
@@ -175,6 +182,7 @@ const argv =
   group === 'plugins' ||
   group === 'media' ||
   group === 'plan' ||
+  group === 'config' ||
   group === 'domain' ||
   group === 'api' ||
   group === 'build'
@@ -571,6 +579,7 @@ async function main(): Promise<void> {
       log(PRODUCTS_USAGE);
       log(PAGES_USAGE);
       log(CONTENT_USAGE);
+      log(CONFIG_USAGE);
       if (cmd && cmd !== 'help' && cmd !== '--help') process.exitCode = 1;
   }
 }
@@ -664,6 +673,18 @@ async function pages(): Promise<void> {
   }
 }
 
+async function config(): Promise<void> {
+  const ctx = { dir, flags, positional };
+  switch (cmd) {
+    case 'get':
+      return emit(await cmdConfigGet(ctx));
+    case 'set':
+      return emit(await cmdConfigSet(ctx));
+    default:
+      return emit({ ok: false, code: 'usage', message: CONFIG_USAGE });
+  }
+}
+
 async function profile(): Promise<void> {
   const ctx = { dir, flags, positional };
   switch (cmd) {
@@ -721,7 +742,8 @@ async function apiGroup(): Promise<void> {
 }
 
 /** The move: read one site into a folder, write it onto another. */
-const SITE_MOVE_USAGE = 'puffergo site <export <bundle-dir>|import <bundle-dir> [--force]> [--site <url>]';
+const SITE_MOVE_USAGE =
+  'puffergo site <export <bundle-dir>|import <bundle-dir> [--force]|doctor [--checks index,images] [--max-pages <n>] [--source <url>]> [--site <url>]';
 
 const SITE_USAGE = [
   SITE_SETUP_USAGE,
@@ -730,6 +752,9 @@ const SITE_USAGE = [
   SITE_PASSWORD_USAGE,
   ACCOUNT_USAGE,
   SITE_MOVE_USAGE,
+  SITE_CHECK_USAGE,
+  SITE_FINISH_USAGE,
+  SITE_SITEMAP_USAGE,
 ].join('\n');
 
 async function site(): Promise<void> {
@@ -758,6 +783,17 @@ async function site(): Promise<void> {
     }
     case 'import':
       return emit(await cmdSiteImport(ctx));
+    case 'verify':
+      return emit(await cmdSiteVerify(ctx));
+    case 'doctor':
+      return emit(await cmdSiteDoctor(ctx));
+    case 'check':
+      return emit(await cmdSiteCheck(ctx));
+    case 'finish':
+      return emit(await cmdSiteFinish(ctx));
+    case 'sitemap':
+      if (positional[0] === 'refresh') return emit(await cmdSiteSitemapRefresh(ctx));
+      return emit({ ok: false, code: 'usage', message: SITE_SITEMAP_USAGE });
     default:
       return emit({ ok: false, code: 'usage', message: SITE_USAGE });
   }
@@ -813,67 +849,69 @@ const run =
       ? pages
       : group === 'content'
         ? async () => emit(await cmdContent({ dir, flags, positional: [cmd, ...positional] }))
-        : group === 'profile'
-          ? profile
-          : group === 'chrome'
-            ? chrome
-            : group === 'menu'
-              ? menu
-              : group === 'site'
-                ? site
-                : group === 'plugins'
-                  ? plugins
-                  : group === 'media'
-                    ? media
-                    : group === 'plan'
-                      ? async () => emit(await cmdContentPlan({ dir, flags, positional: [cmd, ...positional] }))
-                      : group === 'domain'
-                        ? domain
-                        : group === 'api'
-                          ? apiGroup
-                          : group === 'build'
-                            ? async () =>
-                                // cmdBuild 把子命令（fast/plan/status/retry）当 positional[0] 读，
-                                // 而解析阶段已把子命令吃成 cmd，这里补回去。
-                                emit(await cmdBuild({ dir, flags, positional: [cmd, ...positional] }))
-                            : group === 'login'
+        : group === 'config'
+          ? config
+          : group === 'profile'
+            ? profile
+            : group === 'chrome'
+              ? chrome
+              : group === 'menu'
+                ? menu
+                : group === 'site'
+                  ? site
+                  : group === 'plugins'
+                    ? plugins
+                    : group === 'media'
+                      ? media
+                      : group === 'plan'
+                        ? async () => emit(await cmdContentPlan({ dir, flags, positional: [cmd, ...positional] }))
+                        : group === 'domain'
+                          ? domain
+                          : group === 'api'
+                            ? apiGroup
+                            : group === 'build'
                               ? async () =>
-                                  emit(
-                                    // `--help` / `-h` / a bare `help` must never reach cmdLogin: it would be taken as a
-                                    // site URL, overwrite the shared login state with `https://--help` and burn the
-                                    // callback port the real flow is counting on.
-                                    flags.has('help') ||
-                                      positional[0] === 'help' ||
-                                      positional[0] === '--help' ||
-                                      positional[0] === '-h'
-                                      ? { ok: true, usage: LOGIN_USAGE }
-                                      : positional[0] === 'status'
-                                        ? await cmdLoginStatus(dir, flags.get('wait'))
-                                        : positional[0] === 'app-password'
-                                          ? await cmdLoginAppPassword(
-                                              dir,
-                                              flags.get('site') ?? positional[1],
-                                              flags.get('file'),
-                                              flags.get('user'),
-                                            )
-                                          : positional[0] === 'from-url'
-                                            ? await cmdLoginFromUrl(
+                                  // cmdBuild 把子命令（fast/plan/status/retry）当 positional[0] 读，
+                                  // 而解析阶段已把子命令吃成 cmd，这里补回去。
+                                  emit(await cmdBuild({ dir, flags, positional: [cmd, ...positional] }))
+                              : group === 'login'
+                                ? async () =>
+                                    emit(
+                                      // `--help` / `-h` / a bare `help` must never reach cmdLogin: it would be taken as a
+                                      // site URL, overwrite the shared login state with `https://--help` and burn the
+                                      // callback port the real flow is counting on.
+                                      flags.has('help') ||
+                                        positional[0] === 'help' ||
+                                        positional[0] === '--help' ||
+                                        positional[0] === '-h'
+                                        ? { ok: true, usage: LOGIN_USAGE }
+                                        : positional[0] === 'status'
+                                          ? await cmdLoginStatus(dir, flags.get('wait'))
+                                          : positional[0] === 'app-password'
+                                            ? await cmdLoginAppPassword(
                                                 dir,
                                                 flags.get('site') ?? positional[1],
                                                 flags.get('file'),
                                                 flags.get('user'),
                                               )
-                                            : positional[0] === 'doctor'
-                                              ? await cmdLoginDoctor()
-                                              : await cmdLogin(dir, positional[0]),
-                                  )
-                              : group === 'logout'
-                                ? async () => emit(await cmdLogout(dir, positional[0], configPath))
-                                : group === '__login-wait'
-                                  ? () => cmdLoginWait(argv[1]!, argv[2]!, argv[3]!, argv[4], argv[5])
-                                  : group === '__bg-install'
-                                    ? () => cmdBgInstall(argv[1]!, argv[2]!, dir)
-                                    : main;
+                                            : positional[0] === 'from-url'
+                                              ? await cmdLoginFromUrl(
+                                                  dir,
+                                                  flags.get('site') ?? positional[1],
+                                                  flags.get('file'),
+                                                  flags.get('user'),
+                                                )
+                                              : positional[0] === 'doctor'
+                                                ? await cmdLoginDoctor()
+                                                : await cmdLogin(dir, positional[0]),
+                                    )
+                                : group === 'logout'
+                                  ? async () => emit(await cmdLogout(dir, positional[0], configPath))
+                                  : group === '__login-wait'
+                                    ? () => cmdLoginWait(argv[1]!, argv[2]!, argv[3]!, argv[4], argv[5])
+                                    : group === '__bg-install'
+                                      ? () => cmdBgInstall(argv[1]!, argv[2]!, dir)
+                                      : main;
 
 export async function runCli(): Promise<void> {
   await run().catch(e => {

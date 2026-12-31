@@ -39,9 +39,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/nodes/identity.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/nodes/identity.js
 var require_identity = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/nodes/identity.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/nodes/identity.js"(exports) {
     "use strict";
     var ALIAS = Symbol.for("yaml.alias");
     var DOC = Symbol.for("yaml.document");
@@ -96,9 +96,9 @@ var require_identity = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/visit.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/visit.js
 var require_visit = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/visit.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/visit.js"(exports) {
     "use strict";
     var identity = require_identity();
     var BREAK = Symbol("break visit");
@@ -254,9 +254,9 @@ var require_visit = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/doc/directives.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/doc/directives.js
 var require_directives = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/doc/directives.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/doc/directives.js"(exports) {
     "use strict";
     var identity = require_identity();
     var visit = require_visit();
@@ -425,9 +425,9 @@ var require_directives = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/doc/anchors.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/doc/anchors.js
 var require_anchors = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/doc/anchors.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/doc/anchors.js"(exports) {
     "use strict";
     var identity = require_identity();
     var visit = require_visit();
@@ -495,9 +495,9 @@ var require_anchors = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/doc/applyReviver.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/doc/applyReviver.js
 var require_applyReviver = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/doc/applyReviver.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/doc/applyReviver.js"(exports) {
     "use strict";
     function applyReviver(reviver, obj, key, val) {
       if (val && typeof val === "object") {
@@ -545,9 +545,9 @@ var require_applyReviver = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/nodes/toJS.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/nodes/toJS.js
 var require_toJS = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/nodes/toJS.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/nodes/toJS.js"(exports) {
     "use strict";
     var identity = require_identity();
     function toJS(value, arg, ctx) {
@@ -575,9 +575,9 @@ var require_toJS = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/nodes/Node.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/nodes/Node.js
 var require_Node = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/nodes/Node.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/nodes/Node.js"(exports) {
     "use strict";
     var applyReviver = require_applyReviver();
     var identity = require_identity();
@@ -616,9 +616,9 @@ var require_Node = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/nodes/Alias.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/nodes/Alias.js
 var require_Alias = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/nodes/Alias.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/nodes/Alias.js"(exports) {
     "use strict";
     var anchors = require_anchors();
     var visit = require_visit();
@@ -640,8 +640,6 @@ var require_Alias = __commonJS({
        * instance of the `source` anchor before this node.
        */
       resolve(doc, ctx) {
-        if (ctx?.maxAliasCount === 0)
-          throw new ReferenceError("Alias resolution is disabled");
         let nodes;
         if (ctx?.aliasResolveCache) {
           nodes = ctx.aliasResolveCache;
@@ -663,38 +661,36 @@ var require_Alias = __commonJS({
           if (node.anchor === this.source)
             found = node;
         }
-        if (found && ctx) {
-          const { anchors: anchors2, doc: doc2, maxAliasCount } = ctx;
-          let data = anchors2.get(found);
-          if (!data) {
-            toJS.toJS(found, null, ctx);
-            data = anchors2.get(found);
-          }
-          if (data?.res === void 0) {
-            const msg = "This should not happen: Alias anchor was not resolved?";
-            throw new ReferenceError(msg);
-          }
-          if (maxAliasCount >= 0) {
-            data.count += 1;
-            if (data.aliasCount === 0)
-              data.aliasCount = getAliasCount(doc2, found, anchors2);
-            if (data.count * data.aliasCount > maxAliasCount) {
-              const msg = "Excessive alias count indicates a resource exhaustion attack";
-              throw new ReferenceError(msg);
-            }
-          }
-        }
         return found;
       }
       toJSON(_arg, ctx) {
         if (!ctx)
           return { source: this.source };
-        const source = this.resolve(ctx.doc, ctx);
+        const { anchors: anchors2, doc, maxAliasCount } = ctx;
+        const source = this.resolve(doc, ctx);
         if (!source) {
           const msg = `Unresolved alias (the anchor must be set before the alias): ${this.source}`;
           throw new ReferenceError(msg);
         }
-        return ctx.anchors.get(source).res;
+        let data = anchors2.get(source);
+        if (!data) {
+          toJS.toJS(source, null, ctx);
+          data = anchors2.get(source);
+        }
+        if (!data || data.res === void 0) {
+          const msg = "This should not happen: Alias anchor was not resolved?";
+          throw new ReferenceError(msg);
+        }
+        if (maxAliasCount >= 0) {
+          data.count += 1;
+          if (data.aliasCount === 0)
+            data.aliasCount = getAliasCount(doc, source, anchors2);
+          if (data.count * data.aliasCount > maxAliasCount) {
+            const msg = "Excessive alias count indicates a resource exhaustion attack";
+            throw new ReferenceError(msg);
+          }
+        }
+        return data.res;
       }
       toString(ctx, _onComment, _onChompKeep) {
         const src = `*${this.source}`;
@@ -734,9 +730,9 @@ var require_Alias = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/nodes/Scalar.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/nodes/Scalar.js
 var require_Scalar = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/nodes/Scalar.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/nodes/Scalar.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Node = require_Node();
@@ -764,9 +760,9 @@ var require_Scalar = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/doc/createNode.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/doc/createNode.js
 var require_createNode = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/doc/createNode.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/doc/createNode.js"(exports) {
     "use strict";
     var Alias = require_Alias();
     var identity = require_identity();
@@ -839,9 +835,9 @@ var require_createNode = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/nodes/Collection.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/nodes/Collection.js
 var require_Collection = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/nodes/Collection.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/nodes/Collection.js"(exports) {
     "use strict";
     var createNode2 = require_createNode();
     var identity = require_identity();
@@ -982,9 +978,9 @@ var require_Collection = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/stringify/stringifyComment.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/stringify/stringifyComment.js
 var require_stringifyComment = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/stringify/stringifyComment.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/stringify/stringifyComment.js"(exports) {
     "use strict";
     var stringifyComment = (str) => str.replace(/^(?!$)(?: $)?/gm, "#");
     function indentComment(comment, indent) {
@@ -999,9 +995,9 @@ var require_stringifyComment = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/stringify/foldFlowLines.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/stringify/foldFlowLines.js
 var require_foldFlowLines = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/stringify/foldFlowLines.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/stringify/foldFlowLines.js"(exports) {
     "use strict";
     var FOLD_FLOW = "flow";
     var FOLD_BLOCK = "block";
@@ -1135,9 +1131,9 @@ ${indent}${text.slice(fold + 1, end2)}`;
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/stringify/stringifyString.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/stringify/stringifyString.js
 var require_stringifyString = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/stringify/stringifyString.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/stringify/stringifyString.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var foldFlowLines = require_foldFlowLines();
@@ -1418,9 +1414,9 @@ ${indent}`);
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/stringify/stringify.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/stringify/stringify.js
 var require_stringify = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/stringify/stringify.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/stringify/stringify.js"(exports) {
     "use strict";
     var anchors = require_anchors();
     var identity = require_identity();
@@ -1443,7 +1439,6 @@ var require_stringify = __commonJS({
         nullStr: "null",
         simpleKeys: false,
         singleQuote: null,
-        trailingComma: false,
         trueStr: "true",
         verifyAliasOrder: true
       }, doc.schema.toStringOptions, options2);
@@ -1542,9 +1537,9 @@ ${ctx.indent}${str}`;
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/stringify/stringifyPair.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/stringify/stringifyPair.js
 var require_stringifyPair = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/stringify/stringifyPair.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/stringify/stringifyPair.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Scalar = require_Scalar();
@@ -1632,7 +1627,7 @@ ${indent}:`;
 ${stringifyComment.indentComment(cs, ctx.indent)}`;
         }
         if (valueStr === "" && !ctx.inFlow) {
-          if (ws === "\n" && valueComment)
+          if (ws === "\n")
             ws = "\n\n";
         } else {
           ws += `
@@ -1675,9 +1670,9 @@ ${ctx.indent}`;
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/log.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/log.js
 var require_log = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/log.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/log.js"(exports) {
     "use strict";
     var node_process = __require("process");
     function debug(logLevel, ...messages) {
@@ -1697,9 +1692,9 @@ var require_log = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/merge.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/yaml-1.1/merge.js
 var require_merge = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/merge.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/yaml-1.1/merge.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Scalar = require_Scalar();
@@ -1716,18 +1711,18 @@ var require_merge = __commonJS({
     };
     var isMergeKey = (ctx, key) => (merge.identify(key) || identity.isScalar(key) && (!key.type || key.type === Scalar.Scalar.PLAIN) && merge.identify(key.value)) && ctx?.doc.schema.tags.some((tag2) => tag2.tag === merge.tag && tag2.default);
     function addMergeToJSMap(ctx, map, value) {
-      const source = resolveAliasValue(ctx, value);
-      if (identity.isSeq(source))
-        for (const it of source.items)
+      value = ctx && identity.isAlias(value) ? value.resolve(ctx.doc) : value;
+      if (identity.isSeq(value))
+        for (const it of value.items)
           mergeValue(ctx, map, it);
-      else if (Array.isArray(source))
-        for (const it of source)
+      else if (Array.isArray(value))
+        for (const it of value)
           mergeValue(ctx, map, it);
       else
-        mergeValue(ctx, map, source);
+        mergeValue(ctx, map, value);
     }
     function mergeValue(ctx, map, value) {
-      const source = resolveAliasValue(ctx, value);
+      const source = ctx && identity.isAlias(value) ? value.resolve(ctx.doc) : value;
       if (!identity.isMap(source))
         throw new Error("Merge sources must be maps or map aliases");
       const srcMap = source.toJSON(null, ctx, Map);
@@ -1748,18 +1743,15 @@ var require_merge = __commonJS({
       }
       return map;
     }
-    function resolveAliasValue(ctx, value) {
-      return ctx && identity.isAlias(value) ? value.resolve(ctx.doc, ctx) : value;
-    }
     exports.addMergeToJSMap = addMergeToJSMap;
     exports.isMergeKey = isMergeKey;
     exports.merge = merge;
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/nodes/addPairToJSMap.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/nodes/addPairToJSMap.js
 var require_addPairToJSMap = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/nodes/addPairToJSMap.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/nodes/addPairToJSMap.js"(exports) {
     "use strict";
     var log2 = require_log();
     var merge = require_merge();
@@ -1821,9 +1813,9 @@ var require_addPairToJSMap = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/nodes/Pair.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/nodes/Pair.js
 var require_Pair = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/nodes/Pair.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/nodes/Pair.js"(exports) {
     "use strict";
     var createNode2 = require_createNode();
     var stringifyPair = require_stringifyPair();
@@ -1861,9 +1853,9 @@ var require_Pair = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/stringify/stringifyCollection.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/stringify/stringifyCollection.js
 var require_stringifyCollection = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/stringify/stringifyCollection.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/stringify/stringifyCollection.js"(exports) {
     "use strict";
     var identity = require_identity();
     var stringify = require_stringify();
@@ -1964,19 +1956,12 @@ ${indent}${line}` : "\n";
         if (comment)
           reqNewline = true;
         let str = stringify.stringify(item, itemCtx, () => comment = null);
-        reqNewline || (reqNewline = lines.length > linesAtValue || str.includes("\n"));
-        if (i < items.length - 1) {
+        if (i < items.length - 1)
           str += ",";
-        } else if (ctx.options.trailingComma) {
-          if (ctx.options.lineWidth > 0) {
-            reqNewline || (reqNewline = lines.reduce((sum, line) => sum + line.length + 2, 2) + (str.length + 2) > ctx.options.lineWidth);
-          }
-          if (reqNewline) {
-            str += ",";
-          }
-        }
         if (comment)
           str += stringifyComment.lineComment(str, itemIndent, commentString(comment));
+        if (!reqNewline && (lines.length > linesAtValue || str.includes("\n")))
+          reqNewline = true;
         lines.push(str);
         linesAtValue = lines.length;
       }
@@ -2012,9 +1997,9 @@ ${indent}${end}`;
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/nodes/YAMLMap.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/nodes/YAMLMap.js
 var require_YAMLMap = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/nodes/YAMLMap.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/nodes/YAMLMap.js"(exports) {
     "use strict";
     var stringifyCollection = require_stringifyCollection();
     var addPairToJSMap = require_addPairToJSMap();
@@ -2156,9 +2141,9 @@ var require_YAMLMap = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/common/map.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/common/map.js
 var require_map = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/common/map.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/common/map.js"(exports) {
     "use strict";
     var identity = require_identity();
     var YAMLMap = require_YAMLMap();
@@ -2178,9 +2163,9 @@ var require_map = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/nodes/YAMLSeq.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/nodes/YAMLSeq.js
 var require_YAMLSeq = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/nodes/YAMLSeq.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/nodes/YAMLSeq.js"(exports) {
     "use strict";
     var createNode2 = require_createNode();
     var stringifyCollection = require_stringifyCollection();
@@ -2294,9 +2279,9 @@ var require_YAMLSeq = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/common/seq.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/common/seq.js
 var require_seq = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/common/seq.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/common/seq.js"(exports) {
     "use strict";
     var identity = require_identity();
     var YAMLSeq = require_YAMLSeq();
@@ -2316,9 +2301,9 @@ var require_seq = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/common/string.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/common/string.js
 var require_string = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/common/string.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/common/string.js"(exports) {
     "use strict";
     var stringifyString = require_stringifyString();
     var string = {
@@ -2335,9 +2320,9 @@ var require_string = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/common/null.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/common/null.js
 var require_null = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/common/null.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/common/null.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var nullTag = {
@@ -2353,9 +2338,9 @@ var require_null = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/core/bool.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/core/bool.js
 var require_bool = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/core/bool.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/core/bool.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var boolTag = {
@@ -2377,9 +2362,9 @@ var require_bool = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/stringify/stringifyNumber.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/stringify/stringifyNumber.js
 var require_stringifyNumber = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/stringify/stringifyNumber.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/stringify/stringifyNumber.js"(exports) {
     "use strict";
     function stringifyNumber({ format, minFractionDigits, tag: tag2, value }) {
       if (typeof value === "bigint")
@@ -2387,8 +2372,8 @@ var require_stringifyNumber = __commonJS({
       const num = typeof value === "number" ? value : Number(value);
       if (!isFinite(num))
         return isNaN(num) ? ".nan" : num < 0 ? "-.inf" : ".inf";
-      let n = Object.is(value, -0) ? "-0" : JSON.stringify(value);
-      if (!format && minFractionDigits && (!tag2 || tag2 === "tag:yaml.org,2002:float") && /^-?\d/.test(n) && !n.includes("e")) {
+      let n = JSON.stringify(value);
+      if (!format && minFractionDigits && (!tag2 || tag2 === "tag:yaml.org,2002:float") && /^\d/.test(n)) {
         let i = n.indexOf(".");
         if (i < 0) {
           i = n.length;
@@ -2404,9 +2389,9 @@ var require_stringifyNumber = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/core/float.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/core/float.js
 var require_float = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/core/float.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/core/float.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var stringifyNumber = require_stringifyNumber();
@@ -2450,9 +2435,9 @@ var require_float = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/core/int.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/core/int.js
 var require_int = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/core/int.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/core/int.js"(exports) {
     "use strict";
     var stringifyNumber = require_stringifyNumber();
     var intIdentify = (value) => typeof value === "bigint" || Number.isInteger(value);
@@ -2495,9 +2480,9 @@ var require_int = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/core/schema.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/core/schema.js
 var require_schema = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/core/schema.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/core/schema.js"(exports) {
     "use strict";
     var map = require_map();
     var _null = require_null();
@@ -2523,9 +2508,9 @@ var require_schema = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/json/schema.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/json/schema.js
 var require_schema2 = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/json/schema.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/json/schema.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var map = require_map();
@@ -2590,9 +2575,9 @@ var require_schema2 = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/binary.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/yaml-1.1/binary.js
 var require_binary = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/binary.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/yaml-1.1/binary.js"(exports) {
     "use strict";
     var node_buffer = __require("buffer");
     var Scalar = require_Scalar();
@@ -2656,9 +2641,9 @@ var require_binary = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/pairs.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/yaml-1.1/pairs.js
 var require_pairs = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/pairs.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/yaml-1.1/pairs.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Pair = require_Pair();
@@ -2734,9 +2719,9 @@ ${cn.comment}` : item.comment;
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/omap.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/yaml-1.1/omap.js
 var require_omap = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/omap.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/yaml-1.1/omap.js"(exports) {
     "use strict";
     var identity = require_identity();
     var toJS = require_toJS();
@@ -2812,9 +2797,9 @@ var require_omap = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/bool.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/yaml-1.1/bool.js
 var require_bool2 = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/bool.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/yaml-1.1/bool.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     function boolStringify({ value, source }, ctx) {
@@ -2844,9 +2829,9 @@ var require_bool2 = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/float.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/yaml-1.1/float.js
 var require_float2 = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/float.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/yaml-1.1/float.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var stringifyNumber = require_stringifyNumber();
@@ -2893,9 +2878,9 @@ var require_float2 = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/int.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/yaml-1.1/int.js
 var require_int2 = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/int.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/yaml-1.1/int.js"(exports) {
     "use strict";
     var stringifyNumber = require_stringifyNumber();
     var intIdentify = (value) => typeof value === "bigint" || Number.isInteger(value);
@@ -2972,9 +2957,9 @@ var require_int2 = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/set.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/yaml-1.1/set.js
 var require_set = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/set.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/yaml-1.1/set.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Pair = require_Pair();
@@ -3061,9 +3046,9 @@ var require_set = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/timestamp.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/yaml-1.1/timestamp.js
 var require_timestamp = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/timestamp.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/yaml-1.1/timestamp.js"(exports) {
     "use strict";
     var stringifyNumber = require_stringifyNumber();
     function parseSexagesimal(str, asBigInt) {
@@ -3149,9 +3134,9 @@ var require_timestamp = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/schema.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/yaml-1.1/schema.js
 var require_schema3 = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/schema.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/yaml-1.1/schema.js"(exports) {
     "use strict";
     var map = require_map();
     var _null = require_null();
@@ -3193,9 +3178,9 @@ var require_schema3 = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/tags.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/tags.js
 var require_tags = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/tags.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/tags.js"(exports) {
     "use strict";
     var map = require_map();
     var _null = require_null();
@@ -3287,9 +3272,9 @@ var require_tags = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/Schema.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/Schema.js
 var require_Schema = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/Schema.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/schema/Schema.js"(exports) {
     "use strict";
     var identity = require_identity();
     var map = require_map();
@@ -3319,9 +3304,9 @@ var require_Schema = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/stringify/stringifyDocument.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/stringify/stringifyDocument.js
 var require_stringifyDocument = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/stringify/stringifyDocument.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/stringify/stringifyDocument.js"(exports) {
     "use strict";
     var identity = require_identity();
     var stringify = require_stringify();
@@ -3399,9 +3384,9 @@ var require_stringifyDocument = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/doc/Document.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/doc/Document.js
 var require_Document = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/doc/Document.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/doc/Document.js"(exports) {
     "use strict";
     var Alias = require_Alias();
     var Collection = require_Collection();
@@ -3708,9 +3693,9 @@ var require_Document = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/errors.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/errors.js
 var require_errors = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/errors.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/errors.js"(exports) {
     "use strict";
     var YAMLError = class extends Error {
       constructor(name, pos, code, message) {
@@ -3755,7 +3740,7 @@ var require_errors = __commonJS({
       if (/[^ ]/.test(lineStr)) {
         let count = 1;
         const end = error.linePos[1];
-        if (end?.line === line && end.col > col) {
+        if (end && end.line === line && end.col > col) {
           count = Math.max(1, Math.min(end.col - col, 80 - ci));
         }
         const pointer = " ".repeat(ci) + "^".repeat(count);
@@ -3773,9 +3758,9 @@ ${pointer}
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/resolve-props.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/resolve-props.js
 var require_resolve_props = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/resolve-props.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/resolve-props.js"(exports) {
     "use strict";
     function resolveProps(tokens, { flow, indicator, next, offset, onError, parentIndent, startOnNewline }) {
       let spaceBefore = false;
@@ -3907,9 +3892,9 @@ var require_resolve_props = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/util-contains-newline.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/util-contains-newline.js
 var require_util_contains_newline = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/util-contains-newline.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/util-contains-newline.js"(exports) {
     "use strict";
     function containsNewline(key) {
       if (!key)
@@ -3949,9 +3934,9 @@ var require_util_contains_newline = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/util-flow-indent-check.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/util-flow-indent-check.js
 var require_util_flow_indent_check = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/util-flow-indent-check.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/util-flow-indent-check.js"(exports) {
     "use strict";
     var utilContainsNewline = require_util_contains_newline();
     function flowIndentCheck(indent, fc, onError) {
@@ -3967,9 +3952,9 @@ var require_util_flow_indent_check = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/util-map-includes.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/util-map-includes.js
 var require_util_map_includes = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/util-map-includes.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/util-map-includes.js"(exports) {
     "use strict";
     var identity = require_identity();
     function mapIncludes(ctx, items, search) {
@@ -3983,9 +3968,9 @@ var require_util_map_includes = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/resolve-block-map.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/resolve-block-map.js
 var require_resolve_block_map = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/resolve-block-map.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/resolve-block-map.js"(exports) {
     "use strict";
     var Pair = require_Pair();
     var YAMLMap = require_YAMLMap();
@@ -4091,9 +4076,9 @@ var require_resolve_block_map = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/resolve-block-seq.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/resolve-block-seq.js
 var require_resolve_block_seq = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/resolve-block-seq.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/resolve-block-seq.js"(exports) {
     "use strict";
     var YAMLSeq = require_YAMLSeq();
     var resolveProps = require_resolve_props();
@@ -4118,7 +4103,7 @@ var require_resolve_block_seq = __commonJS({
         });
         if (!props.found) {
           if (props.anchor || props.tag || value) {
-            if (value?.type === "block-seq")
+            if (value && value.type === "block-seq")
               onError(props.end, "BAD_INDENT", "All sequence items must start at the same column");
             else
               onError(offset, "MISSING_CHAR", "Sequence item without - indicator");
@@ -4142,9 +4127,9 @@ var require_resolve_block_seq = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/resolve-end.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/resolve-end.js
 var require_resolve_end = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/resolve-end.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/resolve-end.js"(exports) {
     "use strict";
     function resolveEnd(end, offset, reqSpace, onError) {
       let comment = "";
@@ -4185,9 +4170,9 @@ var require_resolve_end = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/resolve-flow-collection.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/resolve-flow-collection.js
 var require_resolve_flow_collection = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/resolve-flow-collection.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/resolve-flow-collection.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Pair = require_Pair();
@@ -4315,7 +4300,7 @@ var require_resolve_flow_collection = __commonJS({
                 onError(valueProps.found, "KEY_OVER_1024_CHARS", "The : indicator must be at most 1024 chars after the start of an implicit flow sequence key");
             }
           } else if (value) {
-            if ("source" in value && value.source?.[0] === ":")
+            if ("source" in value && value.source && value.source[0] === ":")
               onError(value, "MISSING_CHAR", `Missing space after : in ${fcName}`);
             else
               onError(valueProps.start, "MISSING_CHAR", `Missing , or : between ${fcName} items`);
@@ -4352,7 +4337,7 @@ var require_resolve_flow_collection = __commonJS({
       const expectedEnd = isMap ? "}" : "]";
       const [ce, ...ee] = fc.end;
       let cePos = offset;
-      if (ce?.source === expectedEnd)
+      if (ce && ce.source === expectedEnd)
         cePos = ce.offset + ce.source.length;
       else {
         const name = fcName[0].toUpperCase() + fcName.substring(1);
@@ -4379,9 +4364,9 @@ var require_resolve_flow_collection = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/compose-collection.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/compose-collection.js
 var require_compose_collection = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/compose-collection.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/compose-collection.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Scalar = require_Scalar();
@@ -4419,7 +4404,7 @@ var require_compose_collection = __commonJS({
       let tag2 = ctx.schema.tags.find((t) => t.tag === tagName && t.collection === expType);
       if (!tag2) {
         const kt = ctx.schema.knownTags[tagName];
-        if (kt?.collection === expType) {
+        if (kt && kt.collection === expType) {
           ctx.schema.tags.push(Object.assign({}, kt, { default: false }));
           tag2 = kt;
         } else {
@@ -4444,9 +4429,9 @@ var require_compose_collection = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/resolve-block-scalar.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/resolve-block-scalar.js
 var require_resolve_block_scalar = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/resolve-block-scalar.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/resolve-block-scalar.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     function resolveBlockScalar(ctx, scalar, onError) {
@@ -4627,9 +4612,9 @@ var require_resolve_block_scalar = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/resolve-flow-scalar.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/resolve-flow-scalar.js
 var require_resolve_flow_scalar = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/resolve-flow-scalar.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/resolve-flow-scalar.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var resolveEnd = require_resolve_end();
@@ -4696,38 +4681,37 @@ var require_resolve_flow_scalar = __commonJS({
       }
       if (badChar)
         onError(0, "BAD_SCALAR_START", `Plain value cannot start with ${badChar}`);
-      return unfoldLines(source);
+      return foldLines(source);
     }
     function singleQuotedValue(source, onError) {
       if (source[source.length - 1] !== "'" || source.length === 1)
         onError(source.length, "MISSING_CHAR", "Missing closing 'quote");
-      return unfoldLines(source.slice(1, -1)).replace(/''/g, "'");
+      return foldLines(source.slice(1, -1)).replace(/''/g, "'");
     }
-    function unfoldLines(source) {
-      const line = /(.*?)\r?\n/sy;
-      let match = line.exec(source);
+    function foldLines(source) {
+      let first, line;
+      try {
+        first = new RegExp("(.*?)(?<![ 	])[ 	]*\r?\n", "sy");
+        line = new RegExp("[ 	]*(.*?)(?:(?<![ 	])[ 	]*)?\r?\n", "sy");
+      } catch {
+        first = /(.*?)[ \t]*\r?\n/sy;
+        line = /[ \t]*(.*?)[ \t]*\r?\n/sy;
+      }
+      let match = first.exec(source);
       if (!match)
         return source;
-      let trimEnd, trimBoth;
-      try {
-        trimEnd = new RegExp("(?<![ 	])[ 	]+$");
-        trimBoth = new RegExp("^[ 	]+|(?<![ 	])[ 	]+$", "g");
-      } catch {
-        trimEnd = /[ \t]+$/;
-        trimBoth = /^[ \t]+|[ \t]+$/g;
-      }
-      let res = match[1].replace(trimEnd, "");
+      let res = match[1];
       let sep = " ";
-      let pos = line.lastIndex;
+      let pos = first.lastIndex;
+      line.lastIndex = pos;
       while (match = line.exec(source)) {
-        const lm = match[1].replace(trimBoth, "");
-        if (lm === "") {
+        if (match[1] === "") {
           if (sep === "\n")
             res += sep;
           else
             sep = "\n";
         } else {
-          res += sep + lm;
+          res += sep + match[1];
           sep = " ";
         }
         pos = line.lastIndex;
@@ -4761,7 +4745,7 @@ var require_resolve_flow_scalar = __commonJS({
             while (next === " " || next === "	")
               next = source[++i + 1];
           } else if (next === "x" || next === "u" || next === "U") {
-            const length = next === "x" ? 2 : next === "u" ? 4 : 8;
+            const length = { x: 2, u: 4, U: 8 }[next];
             res += parseCharCode(source, i + 1, length, onError);
             i += length;
           } else {
@@ -4836,21 +4820,20 @@ var require_resolve_flow_scalar = __commonJS({
       const cc = source.substr(offset, length);
       const ok = cc.length === length && /^[0-9a-fA-F]+$/.test(cc);
       const code = ok ? parseInt(cc, 16) : NaN;
-      try {
-        return String.fromCodePoint(code);
-      } catch {
+      if (isNaN(code)) {
         const raw = source.substr(offset - 2, length + 2);
         onError(offset - 2, "BAD_DQ_ESCAPE", `Invalid escape sequence ${raw}`);
         return raw;
       }
+      return String.fromCodePoint(code);
     }
     exports.resolveFlowScalar = resolveFlowScalar;
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/compose-scalar.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/compose-scalar.js
 var require_compose_scalar = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/compose-scalar.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/compose-scalar.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Scalar = require_Scalar();
@@ -4929,9 +4912,9 @@ var require_compose_scalar = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/util-empty-scalar-position.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/util-empty-scalar-position.js
 var require_util_empty_scalar_position = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/util-empty-scalar-position.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/util-empty-scalar-position.js"(exports) {
     "use strict";
     function emptyScalarPosition(offset, before, pos) {
       if (before) {
@@ -4959,9 +4942,9 @@ var require_util_empty_scalar_position = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/compose-node.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/compose-node.js
 var require_compose_node = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/compose-node.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/compose-node.js"(exports) {
     "use strict";
     var Alias = require_Alias();
     var identity = require_identity();
@@ -4992,22 +4975,17 @@ var require_compose_node = __commonJS({
         case "block-map":
         case "block-seq":
         case "flow-collection":
-          try {
-            node = composeCollection.composeCollection(CN, ctx, token, props, onError);
-            if (anchor)
-              node.anchor = anchor.source.substring(1);
-          } catch (error) {
-            const message = error instanceof Error ? error.message : String(error);
-            onError(token, "RESOURCE_EXHAUSTION", message);
-          }
+          node = composeCollection.composeCollection(CN, ctx, token, props, onError);
+          if (anchor)
+            node.anchor = anchor.source.substring(1);
           break;
         default: {
           const message = token.type === "error" ? token.message : `Unsupported token (type: ${token.type})`;
           onError(token, "UNEXPECTED_TOKEN", message);
+          node = composeEmptyNode(ctx, token.offset, void 0, null, props, onError);
           isSrcToken = false;
         }
       }
-      node ?? (node = composeEmptyNode(ctx, token.offset, void 0, null, props, onError));
       if (anchor && node.anchor === "")
         onError(anchor, "BAD_ALIAS", "Anchor cannot be an empty string");
       if (atKey && ctx.options.stringKeys && (!identity.isScalar(node) || typeof node.value !== "string" || node.tag && node.tag !== "tag:yaml.org,2002:str")) {
@@ -5065,9 +5043,9 @@ var require_compose_node = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/compose-doc.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/compose-doc.js
 var require_compose_doc = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/compose-doc.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/compose-doc.js"(exports) {
     "use strict";
     var Document = require_Document();
     var composeNode = require_compose_node();
@@ -5108,9 +5086,9 @@ var require_compose_doc = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/composer.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/composer.js
 var require_composer = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/composer.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/compose/composer.js"(exports) {
     "use strict";
     var node_process = __require("process");
     var directives = require_directives();
@@ -5192,10 +5170,8 @@ ${cb}` : comment;
           }
         }
         if (afterDoc) {
-          for (let i = 0; i < this.errors.length; ++i)
-            doc.errors.push(this.errors[i]);
-          for (let i = 0; i < this.warnings.length; ++i)
-            doc.warnings.push(this.warnings[i]);
+          Array.prototype.push.apply(doc.errors, this.errors);
+          Array.prototype.push.apply(doc.warnings, this.warnings);
         } else {
           doc.errors = this.errors;
           doc.warnings = this.warnings;
@@ -5316,9 +5292,9 @@ ${end.comment}` : end.comment;
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/parse/cst-scalar.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/parse/cst-scalar.js
 var require_cst_scalar = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/parse/cst-scalar.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/parse/cst-scalar.js"(exports) {
     "use strict";
     var resolveBlockScalar = require_resolve_block_scalar();
     var resolveFlowScalar = require_resolve_flow_scalar();
@@ -5501,9 +5477,9 @@ var require_cst_scalar = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/parse/cst-stringify.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/parse/cst-stringify.js
 var require_cst_stringify = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/parse/cst-stringify.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/parse/cst-stringify.js"(exports) {
     "use strict";
     var stringify = (cst) => "type" in cst ? stringifyToken(cst) : stringifyItem(cst);
     function stringifyToken(token) {
@@ -5562,9 +5538,9 @@ var require_cst_stringify = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/parse/cst-visit.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/parse/cst-visit.js
 var require_cst_visit = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/parse/cst-visit.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/parse/cst-visit.js"(exports) {
     "use strict";
     var BREAK = Symbol("break visit");
     var SKIP = Symbol("skip children");
@@ -5624,9 +5600,9 @@ var require_cst_visit = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/parse/cst.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/parse/cst.js
 var require_cst = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/parse/cst.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/parse/cst.js"(exports) {
     "use strict";
     var cstScalar = require_cst_scalar();
     var cstStringify = require_cst_stringify();
@@ -5726,9 +5702,9 @@ var require_cst = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/parse/lexer.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/parse/lexer.js
 var require_lexer = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/parse/lexer.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/parse/lexer.js"(exports) {
     "use strict";
     var cst = require_cst();
     function isEmpty3(ch) {
@@ -5928,7 +5904,7 @@ var require_lexer = __commonJS({
           const n = (yield* this.pushCount(1)) + (yield* this.pushSpaces(true));
           this.indentNext = this.indentValue + 1;
           this.indentValue += n;
-          return "block-start";
+          return yield* this.parseBlockStart();
         }
         return "doc";
       }
@@ -6227,38 +6203,28 @@ var require_lexer = __commonJS({
         return 0;
       }
       *pushIndicators() {
-        let n = 0;
-        loop: while (true) {
-          switch (this.charAt(0)) {
-            case "!":
-              n += yield* this.pushTag();
-              n += yield* this.pushSpaces(true);
-              continue loop;
-            case "&":
-              n += yield* this.pushUntil(isNotAnchorChar);
-              n += yield* this.pushSpaces(true);
-              continue loop;
-            case "-":
-            // this is an error
-            case "?":
-            // this is an error outside flow collections
-            case ":": {
-              const inFlow = this.flowLevel > 0;
-              const ch1 = this.charAt(1);
-              if (isEmpty3(ch1) || inFlow && flowIndicatorChars.has(ch1)) {
-                if (!inFlow)
-                  this.indentNext = this.indentValue + 1;
-                else if (this.flowKey)
-                  this.flowKey = false;
-                n += yield* this.pushCount(1);
-                n += yield* this.pushSpaces(true);
-                continue loop;
-              }
+        switch (this.charAt(0)) {
+          case "!":
+            return (yield* this.pushTag()) + (yield* this.pushSpaces(true)) + (yield* this.pushIndicators());
+          case "&":
+            return (yield* this.pushUntil(isNotAnchorChar)) + (yield* this.pushSpaces(true)) + (yield* this.pushIndicators());
+          case "-":
+          // this is an error
+          case "?":
+          // this is an error outside flow collections
+          case ":": {
+            const inFlow = this.flowLevel > 0;
+            const ch1 = this.charAt(1);
+            if (isEmpty3(ch1) || inFlow && flowIndicatorChars.has(ch1)) {
+              if (!inFlow)
+                this.indentNext = this.indentValue + 1;
+              else if (this.flowKey)
+                this.flowKey = false;
+              return (yield* this.pushCount(1)) + (yield* this.pushSpaces(true)) + (yield* this.pushIndicators());
             }
           }
-          break loop;
         }
-        return n;
+        return 0;
       }
       *pushTag() {
         if (this.charAt(1) === "<") {
@@ -6315,9 +6281,9 @@ var require_lexer = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/parse/line-counter.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/parse/line-counter.js
 var require_line_counter = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/parse/line-counter.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/parse/line-counter.js"(exports) {
     "use strict";
     var LineCounter = class {
       constructor() {
@@ -6346,9 +6312,9 @@ var require_line_counter = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/parse/parser.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/parse/parser.js
 var require_parser = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/parse/parser.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/parse/parser.js"(exports) {
     "use strict";
     var node_process = __require("process");
     var cst = require_cst();
@@ -6417,13 +6383,6 @@ var require_parser = __commonJS({
       }
       return prev.splice(i, prev.length);
     }
-    function arrayPushArray(target, source) {
-      if (source.length < 1e5)
-        Array.prototype.push.apply(target, source);
-      else
-        for (let i = 0; i < source.length; ++i)
-          target.push(source[i]);
-    }
     function fixFlowSeqItems(fc) {
       if (fc.start.type === "flow-seq-start") {
         for (const it of fc.items) {
@@ -6433,11 +6392,11 @@ var require_parser = __commonJS({
             delete it.key;
             if (isFlowToken(it.value)) {
               if (it.value.end)
-                arrayPushArray(it.value.end, it.sep);
+                Array.prototype.push.apply(it.value.end, it.sep);
               else
                 it.value.end = it.sep;
             } else
-              arrayPushArray(it.start, it.sep);
+              Array.prototype.push.apply(it.start, it.sep);
             delete it.sep;
           }
         }
@@ -6543,7 +6502,7 @@ var require_parser = __commonJS({
       }
       *step() {
         const top = this.peek(1);
-        if (this.type === "doc-end" && top?.type !== "doc-end") {
+        if (this.type === "doc-end" && (!top || top.type !== "doc-end")) {
           while (this.stack.length > 0)
             yield* this.pop();
           this.stack.push({
@@ -6792,7 +6751,7 @@ var require_parser = __commonJS({
                 const prev = map.items[map.items.length - 2];
                 const end = prev?.value?.end;
                 if (Array.isArray(end)) {
-                  arrayPushArray(end, it.start);
+                  Array.prototype.push.apply(end, it.start);
                   end.push(this.sourceToken);
                   map.items.pop();
                   return;
@@ -6980,7 +6939,7 @@ var require_parser = __commonJS({
                 const prev = seq.items[seq.items.length - 2];
                 const end = prev?.value?.end;
                 if (Array.isArray(end)) {
-                  arrayPushArray(end, it.start);
+                  Array.prototype.push.apply(end, it.start);
                   end.push(this.sourceToken);
                   seq.items.pop();
                   return;
@@ -7021,7 +6980,7 @@ var require_parser = __commonJS({
           do {
             yield* this.pop();
             top = this.peek(1);
-          } while (top?.type === "flow-collection");
+          } while (top && top.type === "flow-collection");
         } else if (fc.end.length === 0) {
           switch (this.type) {
             case "comma":
@@ -7220,9 +7179,9 @@ var require_parser = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/public-api.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/public-api.js
 var require_public_api = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/public-api.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/public-api.js"(exports) {
     "use strict";
     var composer = require_composer();
     var Document = require_Document();
@@ -7317,9 +7276,9 @@ var require_public_api = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/index.js
+// ../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/index.js
 var require_dist = __commonJS({
-  "../../node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/index.js"(exports) {
+  "../../node_modules/.pnpm/yaml@2.8.1/node_modules/yaml/dist/index.js"(exports) {
     "use strict";
     var composer = require_composer();
     var Document = require_Document();
@@ -7369,7 +7328,7 @@ var require_dist = __commonJS({
   }
 });
 
-// src/authorize/wp-authorize-protocol.ts
+// ../shared/lib/puffergo/wp-authorize-protocol.ts
 function buildAuthorizeUrl(siteUrl, successUrl, appName = "PufferGo") {
   const base = siteUrl.trim().replace(/\/+$/, "");
   return `${base}/wp-admin/authorize-application.php?app_name=${encodeURIComponent(appName)}&success_url=${encodeURIComponent(successUrl)}`;
@@ -7381,12 +7340,12 @@ function parseAuthorizeReturn(params) {
   return { username: params.get("user_login") ?? "", appPassword };
 }
 var init_wp_authorize_protocol = __esm({
-  "src/authorize/wp-authorize-protocol.ts"() {
+  "../shared/lib/puffergo/wp-authorize-protocol.ts"() {
     "use strict";
   }
 });
 
-// src/authorize/authorize-server.ts
+// ../shared/lib/puffergo/authorize-server.ts
 var authorize_server_exports = {};
 __export(authorize_server_exports, {
   portIsUnusable: () => portIsUnusable,
@@ -7410,7 +7369,7 @@ function runAuthorizeServer(siteUrl, onListening, opts = {}) {
     signal,
     onGrant
   } = opts;
-  return new Promise((resolve20, reject) => {
+  return new Promise((resolve23, reject) => {
     let settled = false;
     let timer;
     let active;
@@ -7419,7 +7378,7 @@ function runAuthorizeServer(siteUrl, onListening, opts = {}) {
       settled = true;
       if (timer) clearTimeout(timer);
       active?.close();
-      resolve20(value);
+      resolve23(value);
     };
     timer = setTimeout(() => {
       onTimeout?.();
@@ -7472,7 +7431,7 @@ function runAuthorizeServer(siteUrl, onListening, opts = {}) {
 }
 var DEFAULT_RESULT_PAGE;
 var init_authorize_server = __esm({
-  "src/authorize/authorize-server.ts"() {
+  "../shared/lib/puffergo/authorize-server.ts"() {
     "use strict";
     init_wp_authorize_protocol();
     DEFAULT_RESULT_PAGE = (ok, problem) => `<!doctype html><html><head><meta charset="utf-8"><title>PufferGo</title>
@@ -7483,7 +7442,7 @@ div{text-align:center}</style></head><body><div>${ok ? "\u2705 \u5DF2\u6388\u674
 });
 
 // src/main.ts
-import { readFile as readFile26, writeFile as writeFile21, mkdir as mkdir16 } from "node:fs/promises";
+import { readFile as readFile28, writeFile as writeFile21, mkdir as mkdir16 } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 
 // src/lib/sandboxEnv.ts
@@ -7537,7 +7496,7 @@ function runningUnderSandboxShim(nodeOptions = process.env.NODE_OPTIONS, execArg
 }
 
 // src/buildId.ts
-var BUILD = "1.9.0+g726e618";
+var BUILD = "1.9.0+g40e0707";
 
 // src/lib/locate.ts
 import { statSync } from "node:fs";
@@ -8388,20 +8347,15 @@ var READONLY_ABILITIES = /* @__PURE__ */ new Set(["list-post-types", "find-posts
 var WpClient = class {
   constructor(net2, conn) {
     this.net = net2;
+    /** `${taxonomy}:${termId}` → slug, so a ledger of term ids can push the slugs abilities want
+     *  without re-fetching a term per item. Per-client: one client lives for one push/import run. */
+    this.termSlugCache = /* @__PURE__ */ new Map();
     const site2 = conn.siteUrl.replace(/\/$/, "");
     this.base = `${site2}/wp-json`;
     this.abilityBase = `${this.base}/wp-abilities/v1/abilities/puffergo`;
     this.authHeader = `Basic ${btoa(`${conn.username}:${conn.appPassword}`)}`;
     this.typeInfo = new Map((conn.contentTypes ?? []).map((t) => [t.type, t]));
   }
-  base;
-  abilityBase;
-  authHeader;
-  /** type slug → discovered info (rest_base + hierarchical taxonomy rest_base). */
-  typeInfo;
-  /** `${taxonomy}:${termId}` → slug, so a ledger of term ids can push the slugs abilities want
-   *  without re-fetching a term per item. Per-client: one client lives for one push/import run. */
-  termSlugCache = /* @__PURE__ */ new Map();
   /** Resolve the REST base for a post type: discovered info wins; else the WP-core default for
    *  post/page; else the type slug itself (a reasonable guess for a not-yet-discovered CPT). */
   routeFor(postType) {
@@ -12588,6 +12542,22 @@ var AgentClient = class {
   getSiteProfile() {
     return this.read("get-site-profile");
   }
+  /** Every registered site setting and its current value, plus the catalog (what can be written). */
+  getSiteConfig() {
+    return this.read("get-site-config");
+  }
+  /** The plugin's refreshable caches (GET /puffergo/v1/cache/resources): id, label, description. */
+  listCacheResources() {
+    return this.call("GET", "/cache/resources", void 0, this.puffergoBase);
+  }
+  /** Drop one or more plugin-side caches (POST /puffergo/v1/cache/refresh). e.g. ['sitemap']. */
+  refreshCache(resources) {
+    return this.call("POST", "/cache/refresh", { resources }, this.puffergoBase);
+  }
+  /** Change settings by field id; each goes through the module that owns it. */
+  updateSiteConfig(changes) {
+    return this.write("update-site-config", { changes });
+  }
   validateSiteProfile(profile2) {
     return this.write("validate-site-profile", { profile: profile2 });
   }
@@ -12658,6 +12628,15 @@ var AgentClient = class {
     return this.call("POST", "/publish-pages", body, this.puffergoBase);
   }
   /** POST /wp/v2/media — outside the puffergo/v1 namespace, so bypasses `base`. */
+  /** Gives an attachment a readable title (WordPress defaults it to the file name). */
+  async updateMediaTitle(id, title) {
+    const url = `${this.cfg.siteUrl.replace(/\/+$/, "")}/wp-json/wp/v2/media/${id}`;
+    await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: this.authHeader },
+      body: JSON.stringify({ title })
+    });
+  }
   async uploadMedia(bytes, filename, mimeType) {
     const url = `${this.cfg.siteUrl.replace(/\/+$/, "")}/wp-json/wp/v2/media`;
     const res = await fetch(url, {
@@ -12824,8 +12803,8 @@ function liveLockedMessage(kind, group2) {
 async function cmdEditLive(ctx) {
   const sub = ctx.positional[0];
   try {
-    const { config } = await resolveSite2(ctx.dir, ctx.flags.get("site"));
-    const siteUrl = config.siteUrl;
+    const { config: config2 } = await resolveSite2(ctx.dir, ctx.flags.get("site"));
+    const siteUrl = config2.siteUrl;
     if (sub === "on") {
       const said = (ctx.flags.get("customer-said") ?? "").trim();
       if (!said)
@@ -13241,7 +13220,7 @@ import { basename as basename5 } from "node:path";
 function sha256Hex(bytes) {
   return createHash3("sha256").update(bytes).digest("hex");
 }
-async function resolveUpload(client2, cache2, absPath) {
+async function resolveUpload(client2, cache2, absPath, preferredName) {
   const bytes = await readFile11(absPath);
   const sha256 = sha256Hex(bytes);
   const cached = cache2[sha256];
@@ -13251,10 +13230,17 @@ async function resolveUpload(client2, cache2, absPath) {
     cache2[sha256] = { mediaId: lookup.mediaId, url: lookup.url ?? "" };
     return { mediaId: lookup.mediaId, url: lookup.url ?? "", sha256, reused: true };
   }
-  const filename = basename5(absPath);
+  const wanted = (preferredName ?? "").trim();
+  const filename = wanted ? wanted.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[-.]+|-+$/g, "") || basename5(absPath) : basename5(absPath);
   const format = sniffImage(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)).format ?? "jpeg";
   const mime = `image/${format}`;
   const { id, url } = await client2.uploadMedia(new Uint8Array(bytes), filename, mime);
+  if (wanted) {
+    await client2.updateMediaTitle(
+      id,
+      filename.replace(/\.[a-z0-9]+$/i, "").replace(/[-_]+/g, " ").trim()
+    ).catch(() => void 0);
+  }
   cache2[sha256] = { mediaId: id, url };
   return { mediaId: id, url, sha256, reused: false };
 }
@@ -16298,30 +16284,30 @@ function themeState(theme) {
 async function probe(cfg) {
   const base = normalizeUrl(cfg.siteUrl);
   const auth = `Basic ${Buffer.from(`${cfg.username}:${cfg.appPassword}`).toString("base64")}`;
-  const get = async (url) => nodeNetwork.request({ method: "GET", url, headers: { Authorization: auth, "Content-Type": "application/json" } });
+  const get2 = async (url) => nodeNetwork.request({ method: "GET", url, headers: { Authorization: auth, "Content-Type": "application/json" } });
   const ok = (status) => status >= 200 && status < 300;
   const [index, me, pluginRes, schemaRes, mailRes, designRes, frontRes, pagesRes, sampleRes] = await Promise.all([
-    get(`${base}/wp-json/`),
-    get(`${base}/wp-json/wp/v2/users/me?context=edit&_fields=id,capabilities`),
-    get(`${base}/wp-json/wp/v2/plugins?_fields=plugin,textdomain,status,version`),
-    get(`${base}/wp-json/wp-abilities/v1/abilities/puffergo/get-product-schema/run`),
+    get2(`${base}/wp-json/`),
+    get2(`${base}/wp-json/wp/v2/users/me?context=edit&_fields=id,capabilities`),
+    get2(`${base}/wp-json/wp/v2/plugins?_fields=plugin,textdomain,status,version`),
+    get2(`${base}/wp-json/wp-abilities/v1/abilities/puffergo/get-product-schema/run`),
     // PufferGo's own plugin catalogue — the only place that also knows 邮件插件 的状态。它需要
     // install_plugins，所以编辑器账号这里拿 403，这不是错误，只是这一项查不到。
-    get(`${base}/wp-json/puffergo/v1/plugin-setup/config`),
+    get2(`${base}/wp-json/puffergo/v1/plugin-setup/config`),
     // 设计令牌：只要求 edit_posts，所以编辑器账号也读得到。
-    get(`${base}/wp-json/puffergo/v1/design-system`),
+    get2(`${base}/wp-json/puffergo/v1/design-system`),
     // 前台 HTML 里就写着主题目录名 —— 唯一不需要任何权限的主题探测方式，而且顺带证明站点真能渲染。
     // 加个查询串，避开页面缓存返回旧主题。
-    get(`${base}/?puffergo-probe=theme`),
+    get2(`${base}/?puffergo-probe=theme`),
     // 已发布页面数 —— 只用于展示。判断新站老站改用下面那条，页面数会被样板数据带偏。
-    get(`${base}/wp-json/wp/v2/pages?status=publish&per_page=1`),
+    get2(`${base}/wp-json/wp/v2/pages?status=publish&per_page=1`),
     // 这站到底是谁的 —— PufferGo 自己算（排除样板 / PufferGo 建的对象 / WP 默认内容）。
-    get(`${base}/wp-json/puffergo/v1/sample-data/status`)
+    get2(`${base}/wp-json/puffergo/v1/sample-data/status`)
   ]);
   const siteReadiness = ok(sampleRes.status) ? sampleRes.json?.site_readiness ?? null : null;
   const caps = ok(me.status) ? readCaps(me.json) : null;
   let connected = ok(me.status);
-  if (!connected) connected = ok((await get(`${base}/wp-json/wp/v2/users/me?_fields=id`)).status);
+  if (!connected) connected = ok((await get2(`${base}/wp-json/wp/v2/users/me?_fields=id`)).status);
   const namespaces = index.json?.namespaces ?? [];
   const plugins2 = ok(pluginRes.status) && Array.isArray(pluginRes.json) ? pluginRes.json : null;
   const stateOf = (slug) => {
@@ -16568,11 +16554,11 @@ async function cmdBgInstall(jobId, siteUrl, dir2) {
   }
   const results = {};
   try {
-    const { config } = await resolveSite2(dir2, siteUrl);
+    const { config: config2 } = await resolveSite2(dir2, siteUrl);
     const client2 = new WpClient(nodeNetwork, {
-      siteUrl: config.siteUrl,
-      username: config.username,
-      appPassword: config.appPassword
+      siteUrl: config2.siteUrl,
+      username: config2.username,
+      appPassword: config2.appPassword
     });
     for (const slug of job.plugins) {
       try {
@@ -16854,13 +16840,13 @@ async function install(ctx, cfg) {
 }
 async function cmdSiteSetup(ctx) {
   try {
-    const { config } = await resolveSite2(ctx.dir, ctx.flags.get("site"));
+    const { config: config2 } = await resolveSite2(ctx.dir, ctx.flags.get("site"));
     const sub = ctx.positional[0];
-    if (sub === "install") return await install(ctx, config);
+    if (sub === "install") return await install(ctx, config2);
     if (sub !== void 0) return { ok: false, code: "usage", message: SITE_SETUP_USAGE };
-    const p = await probe(config);
-    const ai = await fetchAiCredits(p.siteUrl, config);
-    const r = withBackground(report(p, ai), await latestJob(config.siteUrl));
+    const p = await probe(config2);
+    const ai = await fetchAiCredits(p.siteUrl, config2);
+    const r = withBackground(report(p, ai), await latestJob(config2.siteUrl));
     const coreReady = r.coreReady === true;
     const job = r.background;
     return {
@@ -17606,6 +17592,39 @@ async function cmdLoginDoctor() {
     message: "\u6CA1\u6709\u4EFB\u4F55\u8FDB\u7A0B\u5728\u542C\u56DE\u8C03\u7AEF\u53E3\u2014\u2014\u5BA2\u6237\u73B0\u5728\u70B9\u300C\u6279\u51C6\u300D\u4F1A\u4E22\u6389\uFF08\u8FD9\u4E0D\u662F\u4ED6\u70B9\u9519\uFF0C\u4E5F\u4E0D\u662F\u7F51\u7AD9\u7684\u95EE\u9898\uFF09\u3002\u7ACB\u523B\u8FD0\u884C `puffergo login status`\uFF08\u5B83\u4F1A\u5360\u7528\u7AEF\u53E3\u5E76\u7B49\u5F85\u7EA6\u4E00\u5206\u949F\uFF09\uFF0C\u5728\u5B83\u8DD1\u8D77\u6765\u4E4B\u540E\u518D\u8BA9\u5BA2\u6237\u70B9\uFF1B\u5B83\u6BCF\u8FD4\u56DE\u4E00\u6B21\u5C31\u518D\u8DD1\u4E00\u6B21\u3002",
     next: "Run `puffergo login status` now \u2014 it takes the port over. Only ask the customer to click while it is running."
   };
+}
+
+// src/lib/siteSitemapCmd.ts
+var SITE_SITEMAP_USAGE = "puffergo site sitemap <refresh> [--site <url>]";
+async function cmdSiteSitemapRefresh(ctx) {
+  return runWith(client, ctx, async (c) => {
+    const res = await c.refreshCache(["sitemap"]);
+    const item = (res?.results ?? []).find((r) => r.id === "sitemap");
+    if (!item) {
+      return { ok: false, code: "no_result", message: "\u7AD9\u70B9\u6CA1\u6709\u8FD4\u56DE sitemap \u7684\u5237\u65B0\u7ED3\u679C\u3002" };
+    }
+    if (!item.ok) {
+      return {
+        ok: false,
+        code: "sitemap_not_refreshed",
+        message: item.detail || "\u7AD9\u70B9\u6CA1\u6709\u6E05\u6389 sitemap \u7F13\u5B58\uFF08\u8FD9\u4E2A\u7AD9\u53EF\u80FD\u6CA1\u6709\u88C5\u5E26 sitemap \u7F13\u5B58\u7684 SEO \u63D2\u4EF6\uFF09\u3002"
+      };
+    }
+    return {
+      ok: true,
+      site: c.siteUrl,
+      detail: item.detail || "sitemap \u7F13\u5B58\u5DF2\u6E05\u7A7A\uFF0C\u4E0B\u6B21\u8BF7\u6C42\u4F1A\u6309\u5F53\u524D\u5185\u5BB9\u91CD\u65B0\u751F\u6210\u3002"
+    };
+  });
+}
+async function refreshSitemapQuietly(c) {
+  try {
+    const res = await c.refreshCache(["sitemap"]);
+    const item = (res?.results ?? []).find((r) => r.id === "sitemap");
+    return item?.ok ? "refreshed" : "skipped";
+  } catch {
+    return "skipped";
+  }
 }
 
 // src/lib/contentBlocks.ts
@@ -18612,7 +18631,8 @@ function cmdPublish2(ctx) {
     try {
       const post = await c.publishPost({ id, baseModified: base });
       await rememberBase(ctx.dir, c.siteUrl, post);
-      return { ok: true, id, status: post.status, link: post.link, editUrl: post.editUrl };
+      const sitemap = await refreshSitemapQuietly(c);
+      return { ok: true, id, status: post.status, link: post.link, editUrl: post.editUrl, sitemap };
     } catch (e) {
       return conflictOutput(e, `puffergo pages get ${id}`) ?? errorOutput(e);
     }
@@ -18741,17 +18761,17 @@ async function cmdSiteBuild(ctx) {
 var ACCOUNT_USAGE = "puffergo site credits [--site <url>]";
 async function cmdAccountCredits(ctx) {
   try {
-    const { config } = await resolveSite2(ctx.dir, ctx.flags.get("site"));
-    const ai = await fetchAiCredits(config.siteUrl, config);
+    const { config: config2 } = await resolveSite2(ctx.dir, ctx.flags.get("site"));
+    const ai = await fetchAiCredits(config2.siteUrl, config2);
     if (!ai) {
       return {
         ok: true,
-        site: config.siteUrl,
+        site: config2.siteUrl,
         known: false,
         message: 'The site did not answer the credits question. That is NOT "out of credits" \u2014 you simply do not know. This is usually an expired/re-logged-in site (run `puffergo login` again) or a plugin older than the version that added the endpoint. Editing pages and uploading products do not need credits and still work.'
       };
     }
-    return { ok: true, site: config.siteUrl, known: true, ...ai };
+    return { ok: true, site: config2.siteUrl, known: true, ...ai };
   } catch (e) {
     const siteErr = siteErrorOutput(e);
     if (siteErr) return siteErr;
@@ -18916,9 +18936,44 @@ function mapMediaIds(value, idMap) {
 function isMediaIdKey(key) {
   return key === "mediaId" || key === "featuredImage" || /_attachment_id$/.test(key);
 }
+function syncMediaRefIds(value, urlToId, rewrite) {
+  if (typeof value === "string") {
+    const text = value.trim();
+    if (!text.startsWith("{") && !text.startsWith("[")) return value;
+    try {
+      const parsed = JSON.parse(text);
+      const decoded = rewrite ? rewrite(parsed) : parsed;
+      const next = syncMediaRefIds(decoded, urlToId);
+      return JSON.stringify(next);
+    } catch {
+      return value;
+    }
+  }
+  if (Array.isArray(value)) return value.map((v) => syncMediaRefIds(v, urlToId, rewrite));
+  if (value && typeof value === "object") {
+    const src = value;
+    const out = {};
+    for (const [k, v] of Object.entries(src)) out[k] = syncMediaRefIds(v, urlToId, rewrite);
+    if (typeof src.id === "number" && typeof src.url === "string") {
+      const id = urlToId.get(src.url);
+      if (id) out.id = id;
+    }
+    return out;
+  }
+  return value;
+}
+function hostOfOrigin(origin) {
+  return origin.replace(/^[a-z]+:\/\//i, "").replace(/\/+$/, "");
+}
 function rewriteForTarget(value, urlMap, sourceOrigin, targetOrigin) {
-  const source = escapeRegExp(sourceOrigin);
-  const prefix = new RegExp(`${source}(?=$|[/?#])`, "gi");
+  const host = hostOfOrigin(sourceOrigin);
+  const targetHost = hostOfOrigin(targetOrigin);
+  const prefix = new RegExp(`https?://${escapeRegExp(host)}(?=$|[/?#"\\\\])`, "gi");
+  const escapedHost = escapeRegExp(host).replace(/\//g, "[\\\\/]");
+  const escapedPrefix = new RegExp(
+    `https?[:][\\\\/]{2}${escapedHost.replace(/\\\\/g, "(?:\\\\u002F|\\\\u002f|\\\\/|/)")}`,
+    "gi"
+  );
   return mapStrings(value, (s) => {
     const direct = urlMap.get(s);
     if (direct) return direct;
@@ -18926,11 +18981,207 @@ function rewriteForTarget(value, urlMap, sourceOrigin, targetOrigin) {
     for (const [from, to] of urlMap) {
       if (from !== to && out.includes(from)) out = out.split(from).join(to);
     }
-    return out.replace(prefix, targetOrigin);
+    out = out.replace(prefix, targetOrigin);
+    return escapedPrefix.test(out) ? out.replace(escapedPrefix, targetOrigin) : out;
   });
 }
 async function readJson(path) {
   return JSON.parse(await readFile22(path, "utf8"));
+}
+
+// src/lib/siteVerify.ts
+var UNBOUND_SRC = /^[A-Za-z_][\w]*(?:\.[A-Za-z_][\w]*)*$/;
+function looksUnbound(raw) {
+  const value = raw.trim();
+  if (!value || /[/:@?#\s]/.test(value)) return false;
+  if (IMAGE_EXT.test(value)) return false;
+  return UNBOUND_SRC.test(value);
+}
+var IMAGE_EXT = /\.(avif|webp|png|jpe?g|gif|svg|bmp|ico)(?:[?#]|$)/i;
+function hostOf(url) {
+  try {
+    return new URL(url).host.toLowerCase();
+  } catch {
+    return "";
+  }
+}
+function absoluteUrl(raw, base) {
+  const value = raw.trim();
+  if (!value || value.startsWith("#")) return null;
+  if (/^(data|blob|javascript|mailto|tel):/i.test(value)) return null;
+  try {
+    const url = new URL(value, base);
+    return /^https?:$/.test(url.protocol) ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+function attr2(tag2, name) {
+  const re = new RegExp(`(?<![-\\w:])${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, "i");
+  const hit = tag2.match(re);
+  return hit ? hit[2] ?? hit[3] ?? "" : "";
+}
+function boundSrc(tag2) {
+  const hit = tag2.match(/(?<![-\w:])x-bind:src\s*=\s*("([^"]*)"|'([^']*)')/i);
+  return hit ? hit[2] ?? hit[3] ?? "" : "";
+}
+function srcsetUrls(value) {
+  return value.split(",").map((part) => part.trim().split(/\s+/)[0]).filter(Boolean);
+}
+function imageRefsInHtml(html2, pageUrl) {
+  const found = /* @__PURE__ */ new Set();
+  const unbound = [];
+  for (const tag2 of html2.match(/<(?:img|source)\b[^>]*>/gi) ?? []) {
+    const bound = boundSrc(tag2);
+    const realSrc = attr2(tag2, "src");
+    if (bound && looksUnbound(bound) && realSrc && looksUnbound(realSrc)) {
+      unbound.push({ page: pageUrl, url: realSrc.trim() });
+    }
+    for (const name of ["src", "data-src", "data-lazy-src", "data-original"]) {
+      const raw = attr2(tag2, name);
+      if (raw && looksUnbound(raw)) {
+        unbound.push({ page: pageUrl, url: raw.trim() });
+        continue;
+      }
+      const url = absoluteUrl(raw, pageUrl);
+      if (url) found.add(url);
+    }
+    for (const name of ["srcset", "data-srcset"]) {
+      for (const candidate of srcsetUrls(attr2(tag2, name))) {
+        const url = absoluteUrl(candidate, pageUrl);
+        if (url) found.add(url);
+      }
+    }
+  }
+  for (const match of html2.matchAll(/url\(\s*["']?([^"')]+?)["']?\s*\)/gi)) {
+    const url = absoluteUrl(match[1], pageUrl);
+    if (!url) continue;
+    if (IMAGE_EXT.test(url) || url.includes("/wp-content/uploads/")) found.add(url);
+  }
+  return { urls: [...found], unbound };
+}
+var sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+async function checkImage(url, opts) {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const res = await opts.fetchImpl(url, {
+        redirect: "follow",
+        headers: { accept: "image/avif,image/webp,image/*,*/*;q=0.8" },
+        signal: AbortSignal.timeout(2e4)
+      });
+      const status = res.status;
+      const type = (res.headers.get("content-type") ?? "").toLowerCase();
+      try {
+        await res.body?.cancel();
+      } catch {
+      }
+      if ((status === 429 || status === 503) && attempt === 0) {
+        await opts.sleep(opts.retryDelayMs);
+        continue;
+      }
+      if (status === 429 || status === 503) return { ok: false, status, reason: "throttled" };
+      if (status === 404 || status === 410) return { ok: false, status, reason: "missing" };
+      if (status < 200 || status >= 300) return { ok: false, status, reason: "error" };
+      if (type && !type.startsWith("image/")) return { ok: false, status, reason: "not_image" };
+      return { ok: true };
+    } catch (e) {
+      if (attempt === 0) {
+        await opts.sleep(opts.retryDelayMs);
+        continue;
+      }
+      return { ok: false, status: e instanceof Error ? e.message.slice(0, 80) : "error", reason: "error" };
+    }
+  }
+  return { ok: false, status: "error", reason: "error" };
+}
+async function verifyPageImages(pages2, options2 = {}) {
+  const concurrency = Math.max(1, options2.concurrency ?? 6);
+  const settings = {
+    retryDelayMs: options2.retryDelayMs ?? 1500,
+    fetchImpl: options2.fetchImpl ?? fetch,
+    sleep: options2.sleep ?? sleep
+  };
+  const pageOf = /* @__PURE__ */ new Map();
+  const unbound = [];
+  for (const page of pages2) {
+    const refs = imageRefsInHtml(page.html, page.url);
+    unbound.push(...refs.unbound);
+    for (const url of refs.urls) {
+      if (!pageOf.has(url)) pageOf.set(url, page.url);
+    }
+  }
+  const all = [...pageOf.keys()];
+  const sourceHost = options2.sourceOrigin ? hostOf(options2.sourceOrigin) : "";
+  const leftovers = sourceHost ? all.filter((url) => hostOf(url) === sourceHost) : [];
+  const leftoverSet = new Set(leftovers);
+  const urls = all.filter((url) => !leftoverSet.has(url));
+  const hosts = {};
+  for (const url of all) {
+    const host = hostOf(url);
+    if (host) hosts[host] = (hosts[host] ?? 0) + 1;
+  }
+  const problems = leftovers.map((url) => ({
+    page: pageOf.get(url) ?? "",
+    url,
+    status: "source",
+    reason: "source_leftover"
+  }));
+  let ok = 0;
+  for (let i = 0; i < urls.length; i += concurrency) {
+    const batch = urls.slice(i, i + concurrency);
+    const results = await Promise.all(batch.map(async (url) => ({ url, result: await checkImage(url, settings) })));
+    for (const { url, result } of results) {
+      if (result.ok) {
+        ok += 1;
+        continue;
+      }
+      problems.push({ page: pageOf.get(url) ?? "", url, status: result.status, reason: result.reason });
+    }
+  }
+  const count = (reason2) => problems.filter((p) => p.reason === reason2).length;
+  const report2 = {
+    pages: pages2.length,
+    images: {
+      total: all.length,
+      ok,
+      missing: count("missing"),
+      throttled: count("throttled"),
+      sourceLeftover: count("source_leftover"),
+      other: count("not_image") + count("error")
+    },
+    hosts,
+    problems,
+    unbound,
+    warnings: []
+  };
+  if (report2.images.sourceLeftover) {
+    report2.warnings.push(
+      `\u6709 ${report2.images.sourceLeftover} \u5F20\u56FE\u8FD8\u6307\u7740\u6E90\u7AD9\uFF08${sourceHost}\uFF09\u3002\u539F\u7AD9\u73B0\u5728\u6D3B\u7740\uFF0C\u6240\u4EE5\u5B83\u4EEC\u7167\u6837\u6253\u5F97\u5F00\uFF0C\u4F46\u539F\u7AD9\u4E00\u5173\u5C31\u5168\u88C2\u2014\u2014\u8FD9\u4E9B\u8981\u91CD\u65B0\u4F20\u5230\u76EE\u6807\u7AD9\u81EA\u5DF1\u7684\u5A92\u4F53\u5E93\u3002`
+    );
+  }
+  if (report2.images.missing) {
+    report2.warnings.push(
+      `\u6709 ${report2.images.missing} \u5F20\u56FE\u5728\u76EE\u6807\u7AD9\u6253\u4E0D\u5F00\uFF08404\uFF09\uFF1A${problems.filter((p) => p.reason === "missing").slice(0, 5).map((p) => p.url).join(
+        "\u3001"
+      )}${report2.images.missing > 5 ? "\u2026" : ""}\u3002\u8FD9\u4E9B\u662F\u771F\u4E22\u4E86\uFF0C\u91CD\u8DD1\u4E00\u6B21\u5BFC\u5165\uFF08\u56FE\u7247\u4F1A\u6309 sha \u590D\u7528\uFF0C\u4E0D\u4F1A\u91CD\u590D\u4E0A\u4F20\uFF09\uFF1B\u8FD8\u7F3A\u5C31\u662F\u5185\u5BB9\u5305\u91CC\u539F\u672C\u6CA1\u6709\u3002`
+    );
+  }
+  if (report2.images.throttled) {
+    report2.warnings.push(
+      `\u76EE\u6807\u7AD9\u4E3B\u673A\u5728\u9650\u6D41\uFF08429\uFF09\uFF0C${report2.images.throttled} \u5F20\u56FE\u8FD9\u6B21\u6CA1\u53D6\u5230\u3002\u8FD9\u4E0D\u662F\u642C\u4E22\u7684\u2014\u2014\u8FC7\u51E0\u5206\u949F\u91CD\u8DD1 puffergo site doctor \u518D\u770B\u3002`
+    );
+  }
+  if (report2.images.other) {
+    report2.warnings.push(`\u6709 ${report2.images.other} \u5F20\u56FE\u8FD4\u56DE\u7684\u4E0D\u662F\u56FE\u7247\u6216\u76F4\u63A5\u62A5\u9519\uFF0C\u6309\u4E0A\u9762\u7684\u6E05\u5355\u9010\u4E2A\u770B\u5730\u5740\u3002`);
+  }
+  if (unbound.length) {
+    const names = [...new Set(unbound.map((u) => u.url))].slice(0, 5);
+    const pagesAffected = new Set(unbound.map((u) => u.page));
+    report2.warnings.push(
+      `\u6709 ${unbound.length} \u4E2A\u56FE\u7247\u4F4D\u7F6E\u5199\u7684\u662F\u5B57\u6BB5\u540D\u800C\u4E0D\u662F\u5730\u5740\uFF08${names.join("\u3001")}\uFF09\uFF0C\u5206\u5E03\u5728 ${pagesAffected.size} \u4E2A\u9875\u9762\u3002\u8FD9\u662F\u533A\u5757\u53EA\u5199\u8FDB\u4E86\u6A21\u677F\u9AA8\u67B6\u3001\u6CA1\u5E26\u6570\u636E\uFF1A\u6D4F\u89C8\u5668\u4F1A\u628A src="image" \u5F53\u6210\u76F8\u5BF9\u5730\u5740\u53BB\u8BF7\u6C42 /image\uFF0C\u6240\u4EE5\u6574\u5757\u56FE\u90FD\u88C2\u2014\u2014\u4E0D\u662F\u56FE\u6CA1\u4F20\u4E0A\u53BB\uFF0C\u662F\u8FD9\u4E00\u5757\u8BE5\u6309\u7EC4\u4EF6\uFF0B\u6570\u636E\u91CD\u65B0\u5199\u3002`
+    );
+  }
+  return report2;
 }
 
 // src/lib/siteImportCmd.ts
@@ -18947,6 +19198,36 @@ async function cmdSiteImport(ctx) {
     };
   const targetSite = await resolveSite2(ctx.dir, ctx.flags.get("site"));
   const domain2 = new URL(targetSite.config.siteUrl).host;
+  const restAuthEarly = `Basic ${Buffer.from(`${targetSite.config.username}:${targetSite.config.appPassword}`).toString("base64")}`;
+  const targetRoute = (type) => type === "post" ? "posts" : "pages";
+  const targetBodyIsBlocks = async (type, id) => {
+    try {
+      const res = await fetch(
+        `${targetSite.config.siteUrl.replace(/\/+$/, "")}/wp-json/wp/v2/${targetRoute(type)}/${id}?context=edit&_fields=content`,
+        { headers: { Authorization: restAuthEarly }, signal: AbortSignal.timeout(3e4) }
+      );
+      if (!res.ok) return true;
+      const body = await res.json();
+      return typeof body?.content?.raw === "string" ? body.content.raw.trimStart().startsWith("<!-- wp:") : true;
+    } catch {
+      return true;
+    }
+  };
+  const writeBodyDirect = async (type, id, content) => {
+    try {
+      const res = await fetch(
+        `${targetSite.config.siteUrl.replace(/\/+$/, "")}/wp-json/wp/v2/${targetRoute(type)}/${id}`,
+        {
+          method: "POST",
+          headers: { Authorization: restAuthEarly, "Content-Type": "application/json" },
+          body: JSON.stringify({ content })
+        }
+      );
+      return res.ok;
+    } catch {
+      return false;
+    }
+  };
   if (code) {
     try {
       await bindCode(code, targetSite.config.siteUrl, ctx.flags.get("api"));
@@ -19066,7 +19347,7 @@ async function cmdSiteImport(ctx) {
         continue;
       }
       try {
-        const up = await resolveUpload(c, cache2, abs);
+        const up = await resolveUpload(c, cache2, abs, entry.filename);
         if (up.reused) reused++;
         else uploaded++;
         urlMap.set(entry.sourceUrl, up.url);
@@ -19097,6 +19378,44 @@ async function cmdSiteImport(ctx) {
       profileOut.assets = assetsOut;
       await c.updateSiteProfile(profileOut, "replace");
       profileSaved = true;
+    }
+    let configReport = null;
+    const bundledConfig = await readJson(
+      join19(bundleDir2, "config.json")
+    ).catch(() => null);
+    if (bundledConfig?.providers && Object.keys(bundledConfig.providers).length) {
+      const providers = syncMediaRefIds(bundledConfig.providers, urlToId, rewrite);
+      try {
+        const res = await fetch(`${targetOrigin}/wp-json/puffergo/v1/site-config`, {
+          method: "POST",
+          headers: { Authorization: restAuthEarly, "Content-Type": "application/json" },
+          body: JSON.stringify({ providers })
+        });
+        if (res.ok) {
+          const body = await res.json().catch(() => ({}));
+          configReport = {
+            applied: Object.fromEntries(
+              Object.entries(body.applied ?? {}).map(([provider, names]) => [provider, names.length])
+            ),
+            ...body.skipped?.length ? { skipped: body.skipped.map((s) => `${s.name}\uFF08${s.reason ?? "\u2014"}\uFF09`) } : {},
+            ...body.failed?.length ? { failed: body.failed.map((f) => f.name) } : {}
+          };
+          if (body.failed?.length)
+            warnings.push(`\u6709 ${body.failed.length} \u9879\u7AD9\u70B9\u914D\u7F6E\u6CA1\u5199\u8FDB\u53BB\uFF1A${body.failed.map((f) => f.name).join("\u3001")}`);
+        } else if (res.status === 404) {
+          warnings.push(
+            "\u76EE\u6807\u7AD9\u63D2\u4EF6\u7248\u672C\u592A\u65E7\uFF0C\u6CA1\u6709\u7AD9\u70B9\u914D\u7F6E\u63A5\u53E3\uFF1A\u9875\u5934\u3001\u9875\u811A\u3001\u5F52\u6863\u9875\u4F1A\u7528\u76EE\u6807\u7AD9\u7684\u9ED8\u8BA4\u6A21\u677F\uFF0C\u5916\u89C2\u548C\u6E90\u7AD9\u4E0D\u4E00\u6837\u3002\u628A\u76EE\u6807\u7AD9\u63D2\u4EF6\u5347\u5230\u6700\u65B0\u7248\u540E\u91CD\u5BFC\u3002"
+          );
+        } else {
+          warnings.push(`\u7AD9\u70B9\u914D\u7F6E\u6CA1\u5199\u8FDB\u53BB\uFF08HTTP ${res.status}\uFF09\uFF1A\u9875\u5934\u9875\u811A\u4F1A\u7528\u76EE\u6807\u7AD9\u7684\u9ED8\u8BA4\u6A21\u677F\u3002`);
+        }
+      } catch (e) {
+        warnings.push(`\u7AD9\u70B9\u914D\u7F6E\u6CA1\u5199\u8FDB\u53BB\uFF1A${e instanceof Error ? e.message : String(e)}`);
+      }
+    } else {
+      warnings.push(
+        "\u8FD9\u4E2A\u5185\u5BB9\u5305\u6CA1\u6709\u7AD9\u70B9\u914D\u7F6E\uFF08config.json\uFF09\uFF1A\u9875\u5934\u3001\u9875\u811A\u3001\u5F52\u6863\u9875\u4F1A\u7528\u76EE\u6807\u7AD9\u7684\u9ED8\u8BA4\u6A21\u677F\u3002\u7528\u65B0\u7248\u63D2\u4EF6\u91CD\u65B0\u5BFC\u51FA\u4E00\u6B21\u3002"
+      );
     }
     const postCategoriesFile = join19(bundleDir2, "posts", "categories.json");
     if (existsSync20(postCategoriesFile)) {
@@ -19137,9 +19456,36 @@ async function cmdSiteImport(ctx) {
         warnings.push(`\u4EA7\u54C1\u5206\u7C7B\u6CA1\u5EFA\uFF1A${e instanceof Error ? e.message : String(e)}`);
       }
     }
+    const termsDir = join19(bundleDir2, "terms");
+    if (existsSync20(termsDir)) {
+      for (const file of (await readdir10(termsDir)).sort()) {
+        if (!file.endsWith(".json")) continue;
+        const restBase = file.replace(/\.json$/, "");
+        try {
+          const rawTree = await readJson(join19(termsDir, file));
+          const tree = Array.isArray(rawTree) ? { categories: rawTree } : rawTree;
+          const res = await syncCategories(c, {
+            tree,
+            restBase,
+            file: `terms/${file}`,
+            push: true,
+            editLive: false,
+            editLiveHint: "site import"
+          });
+          if (!res.ok)
+            warnings.push(
+              `\u8BCD\u6761\u6CA1\u5168\u5EFA\u597D\uFF08${restBase}\uFF09\uFF1A${JSON.stringify(res.errors ?? res.message ?? "").slice(0, 300)}`
+            );
+        } catch (e) {
+          warnings.push(`\u8BCD\u6761\u6CA1\u5EFA\uFF08${restBase}\uFF09\uFF1A${e instanceof Error ? e.message : String(e)}`);
+        }
+      }
+    }
     const productDir = join19(bundleDir2, "products");
     const productFiles = existsSync20(productDir) ? (await readdir10(productDir)).filter((f) => f.endsWith(".json") && f !== "categories.json") : [];
     const products2 = [];
+    const productDetails = /* @__PURE__ */ new Map();
+    const productCovers = /* @__PURE__ */ new Map();
     const productPaths = [];
     for (const file of productFiles) {
       const product = await readJson(join19(productDir, file));
@@ -19162,6 +19508,15 @@ async function cmdSiteImport(ctx) {
           return { ...id ? { mediaId: id } : {}, ...url ? { url } : {}, alt: ref.alt ?? "" };
         });
       }
+      if (typeof copy.detailSource === "string" && copy.detailSource.trim()) {
+        productDetails.set(String(copy.key ?? copy.slug ?? ""), copy.detailSource);
+      }
+      delete copy.detailSource;
+      if (typeof copy.featuredImageSource === "string" && copy.featuredImageSource) {
+        productCovers.set(String(copy.key ?? copy.slug ?? ""), copy.featuredImageSource);
+      }
+      delete copy.featuredImageSource;
+      if ("detail" in copy) delete copy.detail;
       delete copy.id;
       delete copy.baseModified;
       if (copy.key) {
@@ -19188,6 +19543,47 @@ async function cmdSiteImport(ctx) {
           errors: r.errors
         });
       }
+      for (const product of products2) {
+        const id = productResults.find((r) => r.key === String(product.key ?? "") && r.ok)?.id;
+        const detail = productDetails.get(String(product.key ?? product.slug ?? "")) ?? "";
+        if (id && detail) {
+          try {
+            const fresh = await c.getBlockContents(id).catch(() => null);
+            const baseModified = fresh?.baseModified;
+            if (!baseModified) throw new Error("\u8BFB\u4E0D\u5230\u4EA7\u54C1\u7684\u4FEE\u6539\u65F6\u95F4");
+            await c.updateBody({
+              id,
+              baseModified,
+              blocks: splitBlockSource(rewriteForTarget(detail, urlMap, sourceOrigin, targetOrigin)).map((raw) => ({
+                type: "native",
+                raw
+              }))
+            });
+          } catch (e) {
+            warnings.push(
+              `\u4EA7\u54C1\u300C${String(product.title)}\u300D\u7684\u8BE6\u60C5\u6B63\u6587\u6CA1\u5199\u8FDB\u53BB\uFF1A${e instanceof Error ? e.message : String(e)}`
+            );
+          }
+        }
+        const slug = typeof product.slug === "string" ? product.slug : "";
+        if (!slug || !id) continue;
+        const coverUrl = productCovers.get(String(product.key ?? ""));
+        const coverId = coverUrl ? urlToId.get(coverUrl) : void 0;
+        try {
+          const res2 = await fetch(
+            `${targetSite.config.siteUrl.replace(/\/+$/, "")}/wp-json/wp/v2/${PRODUCT_TYPE}/${id}`,
+            {
+              method: "POST",
+              headers: { Authorization: restAuthEarly, "Content-Type": "application/json" },
+              body: JSON.stringify({ slug, ...coverId ? { featured_media: coverId } : {} })
+            }
+          );
+          if (coverUrl && !coverId) warnings.push(`\u4EA7\u54C1\u300C${String(product.title)}\u300D\u7684\u5C01\u9762\u56FE\u6CA1\u4E0A\u4F20\u6210\u529F\uFF0C\u5361\u7247\u4F1A\u6CA1\u6709\u56FE\u3002`);
+          else if (coverId && !res2.ok) warnings.push(`\u4EA7\u54C1\u300C${String(product.title)}\u300D\u7684\u5C01\u9762\u56FE\u6CA1\u8BBE\u4E0A\u3002`);
+        } catch {
+          warnings.push(`\u4EA7\u54C1\u300C${String(product.title)}\u300D\u7684\u5730\u5740\u6CA1\u8BBE\u6210 ${slug}\u3002`);
+        }
+      }
       if (!list2.length) warnings.push("\u4EA7\u54C1\u6CA1\u5199\u8FDB\u53BB\uFF1A\u63D2\u4EF6\u6CA1\u6709\u8FD4\u56DE\u7ED3\u679C\u3002");
       const failed = productResults.filter((r) => !r.ok);
       if (failed.length) warnings.push(`${failed.length} \u4E2A\u4EA7\u54C1\u6CA1\u5199\u8FDB\u53BB\uFF0C\u770B products[].errors\u3002`);
@@ -19208,11 +19604,11 @@ async function cmdSiteImport(ctx) {
       const bySlug = new Map(existing.map((item) => [item.slug, item]));
       const results = [];
       for (const entry of entries) {
-        const blocks = rewriteWithPaths(
-          rewrite(entry.blocks),
-          productPathMap,
-          targetOrigin
-        );
+        const sourceContent = typeof entry.sourceContent === "string" ? entry.sourceContent : "";
+        const blocks = sourceContent ? splitBlockSource(sourceContent).map((raw) => ({
+          type: "native",
+          raw: rewriteForTarget(raw, urlMap, sourceOrigin, targetOrigin)
+        })) : rewriteWithPaths(rewrite(entry.blocks), productPathMap, targetOrigin);
         for (const block2 of blocks) {
           const component = typeof block2.component === "string" ? block2.component : "";
           if (!component || !block2.data || typeof block2.data !== "object") continue;
@@ -19224,10 +19620,28 @@ async function cmdSiteImport(ctx) {
             block2.data = value;
           }
         }
-        const seo = seoInput3(entry.seo, urlToId);
-        const seoCore = seoInput3(entry.seo, urlToId, { coreOnly: true });
+        const seoRewritten = rewrite(entry.seo);
+        const seo = seoInput3(seoRewritten, urlToId);
+        const seoCore = seoInput3(seoRewritten, urlToId, { coreOnly: true });
         const categories = entry.categories?.length ? { categories: entry.categories } : {};
         const hit = bySlug.get(entry.slug);
+        if (hit && sourceContent && !await targetBodyIsBlocks(entry.type || kind, hit.id)) {
+          const ok = await writeBodyDirect(
+            entry.type || kind,
+            hit.id,
+            rewriteForTarget(sourceContent, urlMap, sourceOrigin, targetOrigin)
+          );
+          results.push({
+            slug: entry.slug,
+            id: hit.id,
+            action: ok ? "body-rewritten" : "body-failed",
+            blocks: splitBlockSource(sourceContent).length,
+            link: hit.link
+          });
+          if (!ok) warnings.push(`${entry.title} \u7684\u6B63\u6587\u6CA1\u5199\u8FDB\u53BB\uFF08${entry.type || kind} ${hit.id}\uFF09\u3002`);
+          importedIds.set(entry.slug, hit.id);
+          continue;
+        }
         if (!hit) {
           const create = (withSeo) => c.createPost({
             type: entry.type || kind,
@@ -19311,6 +19725,58 @@ async function cmdSiteImport(ctx) {
     const pageResults = await importEntries(bundlePages, existingPages, "page");
     const postResults = bundlePosts.length ? await importEntries(bundlePosts, existingPosts, "post") : [];
     const importedEntries = [...pageResults, ...postResults];
+    const contentResults = {};
+    const contentDir2 = join19(bundleDir2, "content");
+    if (existsSync20(contentDir2)) {
+      for (const type of (await readdir10(contentDir2)).sort()) {
+        const entries = await readEntries(join19(contentDir2, type), "item.json");
+        if (!entries.length) continue;
+        let existingOfType = [];
+        try {
+          existingOfType = (await c.findPosts({ type })).items ?? [];
+        } catch (e) {
+          warnings.push(
+            `${type} \u8FD9\u7C7B\u5185\u5BB9\u6CA1\u642C\uFF1A\u76EE\u6807\u7AD9\u6CA1\u6709\u8FD9\u4E2A\u5185\u5BB9\u7C7B\u578B\uFF08${e instanceof Error ? e.message : String(e)}\uFF09\u3002`
+          );
+          continue;
+        }
+        contentResults[type] = await importEntries(entries, existingOfType, "post");
+      }
+    }
+    const bundledSettings = await readJson(join19(bundleDir2, "settings.json")).catch(
+      () => null
+    );
+    const slugToTargetId = (slug) => typeof slug === "string" && slug ? importedIds.get(slug) : void 0;
+    const postsPageId = slugToTargetId(bundledSettings?.postsPageSlug);
+    let ensuredPostsPageId = postsPageId;
+    if (bundledSettings?.postsPageSlug && !postsPageId) {
+      const wanted = String(bundledSettings.postsPageSlug);
+      try {
+        const found = await fetch(
+          `${targetOrigin}/wp-json/wp/v2/pages?slug=${encodeURIComponent(wanted)}&status=publish,draft&_fields=id`,
+          { headers: { Authorization: restAuthEarly } }
+        );
+        const existing = await found.json().catch(() => []);
+        if (Array.isArray(existing) && existing[0]?.id) {
+          ensuredPostsPageId = existing[0].id;
+        }
+      } catch {
+      }
+    }
+    if (bundledSettings?.postsPageSlug && !ensuredPostsPageId) {
+      try {
+        const res = await fetch(`${targetOrigin}/wp-json/wp/v2/pages`, {
+          method: "POST",
+          headers: { Authorization: restAuthEarly, "Content-Type": "application/json" },
+          body: JSON.stringify({ title: "Blog", slug: String(bundledSettings.postsPageSlug), status: "publish" })
+        });
+        const created2 = await res.json().catch(() => ({}));
+        if (created2?.id) ensuredPostsPageId = created2.id;
+        else warnings.push("\u535A\u5BA2\u5217\u8868\u9875\u6CA1\u5EFA\u51FA\u6765\u3002");
+      } catch (e) {
+        warnings.push(`\u535A\u5BA2\u5217\u8868\u9875\u6CA1\u5EFA\u51FA\u6765\uFF1A${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
     const menus = [];
     for (const target of ["header", "footer"]) {
       const file = join19(bundleDir2, "menus", `${target}.json`);
@@ -19336,11 +19802,25 @@ async function cmdSiteImport(ctx) {
     }
     let site2 = {};
     const frontSlug = manifest.frontPageSlug;
-    const frontId = frontSlug ? importedIds.get(frontSlug) : void 0;
+    const frontId = slugToTargetId(bundledSettings?.frontPageSlug) ?? (frontSlug ? importedIds.get(frontSlug) : void 0);
+    const DEFAULT_TITLES = /* @__PURE__ */ new Set(["", "My Blog", "My Site", "Just another WordPress site", "WordPress"]);
+    let keepTargetTitle = false;
+    try {
+      const current = await fetch(`${targetOrigin}/wp-json/wp/v2/settings?_fields=title`, {
+        headers: { Authorization: restAuthEarly }
+      }).then((r) => r.json());
+      const currentTitle = (current?.title ?? "").trim();
+      const sourceTitle = typeof bundledSettings?.title === "string" ? bundledSettings.title.trim() : "";
+      keepTargetTitle = Boolean(currentTitle) && !DEFAULT_TITLES.has(currentTitle) && currentTitle !== sourceTitle;
+    } catch {
+    }
     try {
       site2 = await c.setSiteOptions({
-        ...typeof identity.brand_name === "string" && identity.brand_name ? { title: identity.brand_name } : {},
-        ...typeof identity.slogan === "string" && identity.slogan ? { tagline: identity.slogan } : {},
+        // The title a person gave the target wins. Only a target still carrying WordPress's own default name
+        // takes the source's — otherwise importing a sample called "playground" would rename a subsite that
+        // was deliberately created as "Wall Systems", and every page title would follow it.
+        ...keepTargetTitle ? {} : typeof bundledSettings?.title === "string" && bundledSettings.title ? { title: bundledSettings.title } : typeof identity.brand_name === "string" && identity.brand_name ? { title: identity.brand_name } : {},
+        ...typeof bundledSettings?.description === "string" ? { tagline: bundledSettings.description } : typeof identity.slogan === "string" && identity.slogan ? { tagline: identity.slogan } : {},
         ...frontId ? { frontPageId: frontId } : {},
         // Arriving on a host whose permalinks were never flushed makes every imported address 404.
         flushRewrite: true
@@ -19352,17 +19832,67 @@ async function cmdSiteImport(ctx) {
         );
       }
     }
+    const restAuth = `Basic ${Buffer.from(`${targetSite.config.username}:${targetSite.config.appPassword}`).toString("base64")}`;
+    const restPatch = async (body) => {
+      try {
+        const res = await fetch(`${targetOrigin}/wp-json/wp/v2/settings`, {
+          method: "POST",
+          headers: { Authorization: restAuth, "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) warnings.push(`\u7AD9\u70B9\u8BBE\u7F6E\u6CA1\u5199\u8FDB\u53BB\uFF08${res.status}\uFF09\uFF1A${Object.keys(body).join("\u3001")}`);
+        return res.ok;
+      } catch (e) {
+        warnings.push(`\u7AD9\u70B9\u8BBE\u7F6E\u6CA1\u5199\u8FDB\u53BB\uFF1A${e instanceof Error ? e.message : String(e)}`);
+        return false;
+      }
+    };
+    let settingsApplied = false;
+    if (bundledSettings) {
+      const patch = {};
+      if (ensuredPostsPageId) patch.page_for_posts = ensuredPostsPageId;
+      if (typeof bundledSettings.permalink_structure === "string" && bundledSettings.permalink_structure) {
+        patch.permalink_structure = bundledSettings.permalink_structure;
+      }
+      if (typeof bundledSettings.language === "string" && bundledSettings.language)
+        patch.language = bundledSettings.language;
+      if (Object.keys(patch).length) settingsApplied = await restPatch(patch);
+    }
+    let designApplied = null;
+    const design = await readJson(join19(bundleDir2, "design.json")).catch(
+      () => null
+    );
+    if (design?.data && Array.isArray(design.data.schemes) && design.data.schemes.length) {
+      try {
+        const res = await fetch(`${targetOrigin}/wp-json/puffergo/v1/design-system`, {
+          method: "POST",
+          headers: { Authorization: restAuth, "Content-Type": "application/json" },
+          body: JSON.stringify(design.data)
+        });
+        const body = await res.json().catch(() => ({}));
+        if (res.ok && body.success !== false) {
+          designApplied = String(design.data.activeSchemeId ?? "");
+        } else {
+          warnings.push(`\u8BBE\u8BA1\u7CFB\u7EDF\u6CA1\u5199\u8FDB\u53BB\uFF1A${body.message ?? res.status}`);
+        }
+      } catch (e) {
+        warnings.push(`\u8BBE\u8BA1\u7CFB\u7EDF\u6CA1\u5199\u8FDB\u53BB\uFF1A${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
     const checks = [];
+    const answered = [];
     for (const page of importedEntries.slice(0, 60)) {
       if (!page.link) continue;
       try {
         const res = await fetch(page.link, { redirect: "follow", signal: AbortSignal.timeout(2e4) });
         checks.push({ url: page.link, status: res.status });
+        if (res.status === 200) answered.push({ url: page.link, html: await res.text() });
       } catch (e) {
         checks.push({ url: page.link, status: e instanceof Error ? e.message : "error" });
       }
     }
     const broken = checks.filter((ch) => ch.status !== 200);
+    const imageCheck = answered.length ? await verifyPageImages(answered, { sourceOrigin }) : null;
     const orphanShortcodes = /* @__PURE__ */ new Set();
     try {
       const frontHtml = frontId ? await (await fetch(`${targetOrigin}/`, { redirect: "follow", signal: AbortSignal.timeout(2e4) })).text() : "";
@@ -19383,13 +19913,19 @@ async function cmdSiteImport(ctx) {
       pages: pageResults,
       posts: postResults,
       products: productResults,
+      ...Object.keys(contentResults).length ? { content: contentResults } : {},
       media: { uploaded, reused, skipped: Object.keys(mediaIndex).length - uploaded - reused },
       profileSaved,
+      ...configReport ? { config: configReport } : {},
       menus,
       site: site2,
+      ...settingsApplied ? { settings: { title: site2.title, postsPageId, permalinkStructure: bundledSettings?.permalink_structure } } : {},
+      ...designApplied ? { design: { activeSchemeId: designApplied } } : {},
       checks,
+      ...imageCheck ? { images: imageCheck.images, imageHosts: imageCheck.hosts, imageProblems: imageCheck.problems.slice(0, 50) } : {},
       warnings: [
         ...warnings,
+        ...imageCheck ? imageCheck.warnings : [],
         ...broken.length ? [`\u6709 ${broken.length} \u4E2A\u9875\u9762\u6CA1\u8FD4\u56DE 200\uFF1A${broken.map((b) => b.url).join("\u3001")}`] : [],
         ...orphanShortcodes.size ? [
           `\u9996\u9875\u4E0A\u6709\u76EE\u6807\u7AD9\u4E0D\u8BA4\u8BC6\u7684\u77ED\u4EE3\u7801\uFF1A${[...orphanShortcodes].map((s) => `[${s}]`).join("\u3001")}\u3002\u8FD9\u7C7B\u529F\u80FD\u6765\u81EA\u6E90\u7AD9\u7684\u4E3B\u9898/\u63D2\u4EF6\uFF0C\u642C\u7AD9\u4E0D\u4F1A\u5E26\u8FC7\u53BB\u2014\u2014\u8981\u4E48\u5728\u76EE\u6807\u7AD9\u88C5\u4E0A\u540C\u4E00\u4E2A\u4E3B\u9898/\u63D2\u4EF6\uFF0C\u8981\u4E48\u628A\u8FD9\u5757\u6362\u6210\u666E\u901A\u533A\u5757\u3002`
@@ -19499,6 +20035,1220 @@ function seoInput3(seo, urlToId, opts = {}) {
   if (featured) out.featuredImage = featured;
   return out;
 }
+function splitBlockSource(content, limit = 15e4) {
+  if (content.length <= limit) return [content];
+  const starts = [...content.matchAll(/<!--\s*wp:[a-z0-9-]+(?:\/|\s)/gi)].map((m) => m.index ?? 0);
+  if (!starts.length) return [content];
+  const chunks = [];
+  let begin = 0;
+  for (let i = 1; i < starts.length; i += 1) {
+    if (starts[i] - begin > limit) {
+      chunks.push(content.slice(begin, starts[i]));
+      begin = starts[i];
+    }
+  }
+  chunks.push(content.slice(begin));
+  return chunks;
+}
+
+// src/lib/siteVerifyCmd.ts
+import { existsSync as existsSync21 } from "node:fs";
+import { readdir as readdir11 } from "node:fs/promises";
+import { join as join20, resolve as resolve17 } from "node:path";
+function flattenTitles(nodes) {
+  const out = [];
+  for (const node of nodes) {
+    const title = typeof node.title === "string" ? node.title.trim() : "";
+    if (title) out.push(title);
+    if (Array.isArray(node.children)) out.push(...flattenTitles(node.children));
+  }
+  return out;
+}
+var IGNORED_SLUGS = /* @__PURE__ */ new Set(["sample-page", "hello-world", "privacy-policy", "blog"]);
+function dropNoise(slugs) {
+  return slugs.filter((slug) => !IGNORED_SLUGS.has(slug));
+}
+function sameSet(a, b) {
+  const x = [...new Set(a)].sort();
+  const y = [...new Set(b)].sort();
+  return x.length === y.length && x.every((v, i) => v === y[i]);
+}
+function diffSet(a, b) {
+  const onlyB = new Set(b);
+  const onlyA = new Set(a);
+  const missing = a.filter((v) => !onlyB.has(v));
+  const extra2 = b.filter((v) => !onlyA.has(v));
+  return [...missing.map((v) => `\u7F3A ${v}`), ...extra2.map((v) => `\u591A ${v}`)];
+}
+async function cmdSiteVerify(ctx) {
+  const arg = ctx.positional[0];
+  if (!arg) {
+    return {
+      ok: false,
+      code: "usage",
+      fix: "ai",
+      message: "usage: puffergo site verify <bundle-dir> --site <url>"
+    };
+  }
+  const site2 = await resolveSite2(ctx.dir, ctx.flags.get("site"));
+  const bundleDir2 = resolve17(ctx.dir, arg);
+  if (!existsSync21(join20(bundleDir2, "manifest.json"))) {
+    return { ok: false, code: "bundle_missing", fix: "user", message: `${bundleDir2} \u4E0D\u662F\u5185\u5BB9\u5305\u3002` };
+  }
+  return runWith(client, ctx, async (c) => {
+    const origin = originOf(c.siteUrl);
+    const auth = `Basic ${Buffer.from(`${site2.config.username}:${site2.config.appPassword}`).toString("base64")}`;
+    const rows = [];
+    const add = (item, source, target, ok) => rows.push({ item, source, target, ok });
+    const countByType = /* @__PURE__ */ new Map();
+    const addSlugs = (type, slugs) => {
+      const list2 = countByType.get(type) ?? [];
+      countByType.set(type, [...list2, ...slugs]);
+    };
+    for (const entry of await readDirEntries(join20(bundleDir2, "pages"), "page.json")) addSlugs("page", [entry.slug]);
+    for (const entry of await readDirEntries(join20(bundleDir2, "posts"), "post.json")) addSlugs("post", [entry.slug]);
+    const productDir = join20(bundleDir2, "products");
+    if (existsSync21(productDir)) {
+      for (const file of await readdir11(productDir)) {
+        if (!file.endsWith(".json") || file === "categories.json") continue;
+        const product = await readJson(join20(productDir, file)).catch(() => null);
+        const slug = product?.slug ?? product?.key ?? "";
+        if (slug) addSlugs("puffergo_product", [slug]);
+      }
+    }
+    const contentDir2 = join20(bundleDir2, "content");
+    if (existsSync21(contentDir2)) {
+      for (const type of await readdir11(contentDir2)) {
+        const entries = await readDirEntries(join20(contentDir2, type), "item.json");
+        if (entries.length)
+          addSlugs(
+            type,
+            entries.map((e) => e.slug)
+          );
+      }
+    }
+    for (const [type, slugs] of countByType) {
+      let target = [];
+      try {
+        const found = await c.findPosts({ type });
+        target = (found.items ?? []).map((i) => String(i.slug ?? "")).filter(Boolean);
+      } catch (e) {
+        add(type, `${slugs.length} \u6761`, `\u8BFB\u4E0D\u5230\uFF08${e instanceof Error ? e.message : String(e)}\uFF09`, false);
+        continue;
+      }
+      const kept = dropNoise(target);
+      const ok = sameSet(slugs, kept);
+      add(
+        type,
+        `${slugs.length} \u6761`,
+        `${kept.length} \u6761${ok ? "" : `\uFF5C${diffSet(slugs, kept).slice(0, 6).join("\u3001")}`}`,
+        ok
+      );
+    }
+    for (const target of ["header", "footer"]) {
+      const file = join20(bundleDir2, "menus", `${target}.json`);
+      if (!existsSync21(file)) continue;
+      const bundled = await readJson(file).catch(() => null);
+      const want = flattenTitles(bundled?.menu ?? []);
+      let got = [];
+      try {
+        const chrome2 = await c.getChrome();
+        got = flattenTitles(chrome2[target]?.menu ?? []);
+      } catch {
+        add(`${target} \u83DC\u5355`, `${want.length} \u9879`, "\u8BFB\u4E0D\u5230", false);
+        continue;
+      }
+      const ok = want.length === got.length && want.every((t, i) => t === got[i]);
+      add(
+        `${target} \u83DC\u5355`,
+        want.join(" / "),
+        ok ? `${got.length} \u9879\uFF0C\u987A\u5E8F\u4E00\u81F4` : `${got.length} \u9879\uFF5C${diffSet(want, got).slice(0, 6).join("\u3001") || "\u987A\u5E8F\u4E0D\u540C"}`,
+        ok
+      );
+    }
+    const bundledConfig = await readJson(
+      join20(bundleDir2, "config.json")
+    ).catch(() => null);
+    if (bundledConfig?.providers) {
+      let targetConfig = {};
+      try {
+        const res = await fetch(`${origin}/wp-json/puffergo/v1/site-config`, {
+          headers: { Authorization: auth },
+          signal: AbortSignal.timeout(3e4)
+        });
+        const body = await res.json().catch(() => ({}));
+        targetConfig = body.providers?.puffergo?.options ?? {};
+      } catch {
+      }
+      const sourceOptions = bundledConfig.providers.puffergo?.options ?? {};
+      const names = Object.keys(sourceOptions);
+      if (!names.length) add("\u7AD9\u70B9\u914D\u7F6E", "\u5305\u5185\u6CA1\u6709", "\u2014", true);
+      for (const name of names) {
+        const want = sourceOptions[name];
+        const got = targetConfig[name];
+        const refersToImage = holdsImageReference(want);
+        if (refersToImage) {
+          const residue = typeof got === "string" && got.includes("playground.local");
+          add(name, "\u56FE\u7247\u5F15\u7528", residue ? "\u6307\u56DE\u6E90\u7AD9" : "\u6307\u5411\u76EE\u6807\u7AD9\u81EA\u5DF1\u7684\u56FE", !residue);
+          continue;
+        }
+        const ok = JSON.stringify(want) === JSON.stringify(got);
+        add(name, String(want).slice(0, 40), ok ? "\u4E00\u81F4" : `${String(got).slice(0, 40)}`, ok);
+      }
+      const slots = ["puffergo_template_header", "puffergo_template_footer", "puffergo_template_product-archive"];
+      const slotOk = slots.every((s) => JSON.stringify(sourceOptions[s]) === JSON.stringify(targetConfig[s]));
+      add(
+        "\u6A21\u677F\u9009\u62E9",
+        slots.map((s) => String(sourceOptions[s] ?? "\u2014")).join(" / "),
+        slotOk ? "\u4E00\u81F4" : slots.map((s) => String(targetConfig[s] ?? "\u7F3A")).join(" / "),
+        slotOk
+      );
+    }
+    const links = await targetLinks(c);
+    for (const link2 of links) {
+      let status = "error";
+      let html2 = "";
+      try {
+        const res = await fetch(link2, { redirect: "follow", signal: AbortSignal.timeout(2e4) });
+        status = res.status;
+        if (res.ok) html2 = await res.text();
+      } catch (e) {
+        status = e instanceof Error ? e.message : "error";
+      }
+      const alive2 = status === 200;
+      add(`\u9875\u9762 ${shortPath(link2)}`, "200", String(status), alive2);
+      if (!alive2) continue;
+      const residue = html2.includes("playground.local");
+      if (residue) add(`\u6B8B\u7559 ${shortPath(link2)}`, "\u4E0D\u542B\u6E90\u7AD9\u57DF\u540D", "\u542B\u6E90\u7AD9\u57DF\u540D", false);
+      const images = [...new Set(extractImages(html2, origin))];
+      const broken = [];
+      for (const image of images) {
+        try {
+          const res = await fetch(image, { method: "HEAD", signal: AbortSignal.timeout(15e3) });
+          if (!res.ok) broken.push(`${res.status} ${image.split("/").pop()}`);
+        } catch {
+          broken.push(`\u6253\u4E0D\u5F00 ${image.split("/").pop()}`);
+        }
+      }
+      if (broken.length) add(`\u56FE\u7247 ${shortPath(link2)}`, `${images.length} \u5F20`, broken.slice(0, 4).join("\u3001"), false);
+    }
+    const problems = rows.filter((r) => !r.ok);
+    return {
+      ok: problems.length === 0,
+      site: c.siteUrl,
+      bundle: bundleDir2,
+      summary: { checks: rows.length, problems: problems.length },
+      problems,
+      next: problems.length === 0 ? "\u5BF9\u8D26\u901A\u8FC7\uFF1A\u5185\u5BB9\u3001\u83DC\u5355\u3001\u6A21\u677F\u3001\u914D\u7F6E\u3001\u9875\u9762\u4E0E\u56FE\u7247\u90FD\u548C\u5185\u5BB9\u5305\u4E00\u81F4\u3002" : `\u6709 ${problems.length} \u9879\u4E0D\u4E00\u81F4\uFF0C\u89C1 problems\u3002\u68C0\u67E5\u5668\u4E0D\u6539\u7AD9\uFF1A\u8981\u4E48\u91CD\u8DD1\u5BFC\u5165\uFF0C\u8981\u4E48\u4FEE\u8FC1\u79FB\u4EE3\u7801\u540E\u91CD\u8DD1\u3002`
+    };
+  });
+}
+async function targetLinks(c) {
+  const out = /* @__PURE__ */ new Set();
+  for (const type of ["page", "post", "puffergo_product", "puffergo_case", "puffergo_solution"]) {
+    try {
+      const found = await c.findPosts({ type, status: "publish" });
+      for (const item of found.items ?? []) if (item.link) out.add(item.link);
+    } catch {
+    }
+  }
+  return [...out];
+}
+function holdsImageReference(value) {
+  const looks = (v) => {
+    if (Array.isArray(v)) return v.some(looks);
+    if (v && typeof v === "object") {
+      const record = v;
+      if (typeof record.url === "string" && "id" in record) return true;
+      return Object.values(record).some(looks);
+    }
+    return false;
+  };
+  if (looks(value)) return true;
+  if (typeof value === "string" && (value.trim().startsWith("{") || value.trim().startsWith("["))) {
+    try {
+      return looks(JSON.parse(value));
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+function extractImages(html2, origin) {
+  const found = [];
+  for (const match of html2.matchAll(/<img[^>]+src="([^"]+)"/gi)) {
+    const url = match[1];
+    if (url.startsWith(origin)) found.push(url);
+  }
+  return found;
+}
+function shortPath(url) {
+  try {
+    return new URL(url).pathname || "/";
+  } catch {
+    return url;
+  }
+}
+async function readDirEntries(dir2, file) {
+  if (!existsSync21(dir2)) return [];
+  const out = [];
+  for (const name of await readdir11(dir2)) {
+    const entry = await readJson(join20(dir2, name, file)).catch(() => null);
+    if (entry?.slug) out.push({ slug: entry.slug });
+  }
+  return out;
+}
+
+// src/lib/siteSitemap.ts
+var DEFAULT_SETTINGS = {
+  retryDelayMs: 1500,
+  timeoutMs: 2e4,
+  userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0 Safari/537.36"
+};
+var CANDIDATE_ENTRIES = ["/sitemap_index.xml", "/sitemap.xml", "/wp-sitemap.xml"];
+var defaultSleep = (ms) => new Promise((resolve23) => setTimeout(resolve23, ms));
+function settingsOf(options2) {
+  return {
+    fetchImpl: options2.fetchImpl ?? fetch,
+    sleep: options2.sleep ?? defaultSleep,
+    retryDelayMs: options2.retryDelayMs ?? DEFAULT_SETTINGS.retryDelayMs,
+    timeoutMs: options2.timeoutMs ?? DEFAULT_SETTINGS.timeoutMs,
+    userAgent: DEFAULT_SETTINGS.userAgent
+  };
+}
+function normalizeUrl2(url) {
+  const raw = (url ?? "").trim();
+  if (!raw) return "";
+  try {
+    const u = new URL(raw);
+    const host = u.host.toLowerCase().replace(/^www\./, "");
+    const path = u.pathname.replace(/\/+$/, "") || "/";
+    return `${host}${path}${u.search}`;
+  } catch {
+    return raw.replace(/\/+$/, "");
+  }
+}
+function sitemapsFromRobots(txt2) {
+  const out = [];
+  for (const line of (txt2 ?? "").split(/\r?\n/)) {
+    const hit = line.match(/^\s*sitemap\s*:\s*(\S+)/i);
+    if (hit) out.push(hit[1]);
+  }
+  return out;
+}
+function decodeXml(text) {
+  return text.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+}
+function parseSitemap(xml) {
+  const text = xml ?? "";
+  const locs = [...text.matchAll(/<loc>\s*([\s\S]*?)\s*<\/loc>/gi)].map((m) => decodeXml(m[1]).trim()).filter(Boolean);
+  if (/<sitemapindex[\s>]/i.test(text)) return { kind: "index", urls: [], children: locs };
+  if (/<urlset[\s>]/i.test(text)) return { kind: "urlset", urls: locs, children: [] };
+  return { kind: "unknown", urls: [], children: [] };
+}
+function absolute(url, siteUrl) {
+  try {
+    return new URL(url, siteUrl).href;
+  } catch {
+    return url;
+  }
+}
+async function get(url, settings, accept) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await settings.fetchImpl(url, {
+        redirect: "follow",
+        headers: { "user-agent": settings.userAgent, accept },
+        signal: AbortSignal.timeout(settings.timeoutMs)
+      });
+      if (res.status === 200) return { status: 200, ok: true, text: await res.text(), headers: res.headers };
+      try {
+        await res.body?.cancel();
+      } catch {
+      }
+      if ((res.status === 429 || res.status >= 500) && attempt === 0) {
+        await settings.sleep(settings.retryDelayMs);
+        continue;
+      }
+      return { status: res.status, ok: false, text: "", headers: res.headers };
+    } catch (e) {
+      if (attempt === 0) {
+        await settings.sleep(settings.retryDelayMs);
+        continue;
+      }
+      return { status: e instanceof Error ? e.message.slice(0, 80) : "error", ok: false, text: "", headers: null };
+    }
+  }
+  return { status: "error", ok: false, text: "", headers: null };
+}
+async function loadSitemap(siteUrl, options2 = {}) {
+  const settings = settingsOf(options2);
+  const maxDocuments = Math.max(1, options2.maxDocuments ?? 50);
+  const tried = [];
+  const warnings = [];
+  const robotsUrl = absolute("/robots.txt", siteUrl);
+  const robots = await get(robotsUrl, settings, "text/plain,*/*");
+  const declared = robots.ok ? sitemapsFromRobots(robots.text) : [];
+  if (!robots.ok) warnings.push(`\u8BFB\u4E0D\u5230 robots.txt\uFF08${robots.status}\uFF09\uFF0C\u53EA\u7528\u5E38\u89C1\u5730\u5740\u8BD5\u3002`);
+  else if (!declared.length) warnings.push("robots.txt \u91CC\u6CA1\u6709\u58F0\u660E\u7AD9\u70B9\u5730\u56FE\uFF0C\u6309\u5E38\u89C1\u5730\u5740\u8BD5\u3002");
+  const candidates = [...declared, ...CANDIDATE_ENTRIES.map((p) => absolute(p, siteUrl))];
+  let entry;
+  let first;
+  for (const candidate of candidates) {
+    const url = absolute(candidate, siteUrl);
+    if (tried.some((t) => t.url === url)) continue;
+    const res = await get(url, settings, "application/xml,text/xml,*/*");
+    tried.push({ url, status: res.status });
+    if (!res.ok) continue;
+    const parsed = parseSitemap(res.text);
+    if (parsed.kind === "unknown") {
+      warnings.push(`${url} \u8FD4\u56DE\u7684\u4E0D\u662F\u7AD9\u70B9\u5730\u56FE\uFF08\u50CF\u9996\u9875\u6216\u9519\u8BEF\u9875\uFF09\uFF0C\u8DF3\u8FC7\u3002`);
+      continue;
+    }
+    entry = url;
+    first = parsed;
+    break;
+  }
+  if (!entry || !first || first.kind === "unknown") {
+    return {
+      urls: [],
+      documents: 0,
+      tried,
+      truncated: false,
+      warnings: [...warnings, "\u8FD9\u4E2A\u7AD9\u6CA1\u6709\u53EF\u8BFB\u7684\u7AD9\u70B9\u5730\u56FE\uFF1A\u641C\u7D22\u5F15\u64CE\u53EA\u80FD\u9760\u722C\u94FE\u63A5\u53D1\u73B0\u9875\u9762\uFF0C\u65B0\u9875\u53EF\u80FD\u5F88\u4E45\u4E0D\u8FDB\u7D22\u5F15\u3002"]
+    };
+  }
+  const urls = new Set(first.urls.map((u) => absolute(u, siteUrl)));
+  let documents = 1;
+  let truncated = false;
+  const seen = /* @__PURE__ */ new Set([entry]);
+  const queue = first.kind === "index" ? [...first.children] : [];
+  for (let i = 0; i < queue.length; i++) {
+    if (documents >= maxDocuments) {
+      truncated = true;
+      break;
+    }
+    const url = absolute(queue[i], siteUrl);
+    if (seen.has(url)) continue;
+    seen.add(url);
+    const res = await get(url, settings, "application/xml,text/xml,*/*");
+    documents += 1;
+    if (!res.ok) {
+      warnings.push(`\u5B50\u56FE\u8BFB\u4E0D\u5230\uFF1A${url}\uFF08${res.status}\uFF09\u3002`);
+      continue;
+    }
+    const parsed = parseSitemap(res.text);
+    if (parsed.kind === "unknown") {
+      warnings.push(`\u5B50\u56FE\u8FD4\u56DE\u7684\u4E0D\u662F\u7AD9\u70B9\u5730\u56FE\uFF1A${url}\u3002`);
+      continue;
+    }
+    if (parsed.kind === "index") queue.push(...parsed.children);
+    for (const u of parsed.urls) urls.add(absolute(u, siteUrl));
+  }
+  if (truncated) warnings.push(`\u5B50\u56FE\u8D85\u8FC7 ${maxDocuments} \u4EFD\uFF0C\u53EA\u8BFB\u4E86\u524D\u9762\u7684\uFF1A\u540E\u9762\u7684\u5730\u5740\u6CA1\u7B97\u8FDB\u6765\uFF0C\u6F0F\u9875\u53EF\u80FD\u662F\u8BEF\u62A5\u3002`);
+  return { entry, urls: [...urls], documents, tried, truncated, warnings };
+}
+function isNoindex(headers, html2) {
+  const header = headers?.get("x-robots-tag") ?? "";
+  if (/noindex/i.test(header)) return true;
+  for (const tag2 of (html2 ?? "").match(/<meta\b[^>]*>/gi) ?? []) {
+    if (!/name\s*=\s*["']?(robots|googlebot)["']?/i.test(tag2)) continue;
+    const content = tag2.match(/content\s*=\s*(["'])([\s\S]*?)\1/i)?.[2] ?? tag2.match(/content\s*=\s*([^\s>]+)/i)?.[1] ?? "";
+    if (/noindex/i.test(content)) return true;
+  }
+  return false;
+}
+function buildIndexReport(options2) {
+  const sampleSize = options2.sampleSize ?? 5;
+  const probeOf = (url) => options2.probes.get(normalizeUrl2(url));
+  const byType = {};
+  for (const item of options2.inventory) byType[item.type] = (byType[item.type] ?? 0) + 1;
+  const sitemapSet = new Set(options2.sitemap.urls.map(normalizeUrl2));
+  const inventorySet = new Set(options2.inventory.map((item) => normalizeUrl2(item.url)));
+  const missing = [];
+  const pageUnreachable = [];
+  const dead = [];
+  const unreachable = [];
+  const noindexInSitemap = [];
+  const foreignHost = [];
+  let matched = 0;
+  for (const item of options2.inventory) {
+    const key = normalizeUrl2(item.url);
+    const probe2 = probeOf(item.url);
+    if (probe2 && probe2.kind !== "ok") {
+      pageUnreachable.push({
+        kind: "unreachable",
+        url: item.url,
+        type: item.type,
+        title: item.title,
+        status: probe2.status
+      });
+      continue;
+    }
+    if (sitemapSet.has(key)) {
+      matched += 1;
+      if (probe2?.noindex) {
+        noindexInSitemap.push({ kind: "noindex_in_sitemap", url: item.url, type: item.type, title: item.title });
+      }
+      continue;
+    }
+    if (probe2?.noindex) continue;
+    missing.push({ kind: "missing", url: item.url, type: item.type, title: item.title });
+  }
+  const extras = [];
+  const siteHost = normalizeUrl2(options2.siteUrl).split("/")[0];
+  for (const url of options2.sitemap.urls) {
+    const key = normalizeUrl2(url);
+    if (key.split("/")[0] !== siteHost) {
+      foreignHost.push({ kind: "foreign_host", url });
+      continue;
+    }
+    if (inventorySet.has(key)) continue;
+    const probe2 = probeOf(url);
+    if (!probe2) {
+      extras.push(url);
+      continue;
+    }
+    if (probe2.kind === "dead") dead.push({ kind: "dead", url, status: probe2.status });
+    else if (probe2.kind === "throttled" || probe2.kind === "error")
+      unreachable.push({ kind: "unreachable", url, status: probe2.status });
+    else if (probe2.noindex) noindexInSitemap.push({ kind: "noindex_in_sitemap", url });
+    else extras.push(url);
+  }
+  const warnings = [...options2.sitemap.warnings];
+  if (options2.sitemap.truncated) {
+    warnings.push("\u7AD9\u70B9\u5730\u56FE\u6CA1\u8BFB\u5B8C\uFF0C\u6F0F\u9875\u6E05\u5355\u53EA\u80FD\u5F53\u53C2\u8003\u3002");
+  }
+  if (foreignHost.length) {
+    warnings.push(
+      `\u5730\u56FE\u91CC\u6709 ${foreignHost.length} \u4E2A\u5730\u5740\u4E0D\u5728\u8FD9\u4E2A\u7AD9\u4E0A\uFF08${siteHost}\uFF09\uFF0C\u591A\u534A\u8FD8\u6307\u7740\u6E90\u7AD9\uFF1A\u641C\u7D22\u5F15\u64CE\u4F1A\u53BB\u722C\u522B\u4EBA\u7684\u7AD9\u3002`
+    );
+  }
+  if (missing.length) {
+    warnings.push(
+      `\u6709 ${missing.length} \u4E2A\u5DF2\u53D1\u5E03\u5185\u5BB9\u4E0D\u5728\u7AD9\u70B9\u5730\u56FE\u91CC\uFF0C\u4E5F\u6CA1\u58F0\u660E noindex\uFF1A\u8FD9\u4E9B\u9875\u9762\u505A\u5F97\u518D\u597D\u4E5F\u641C\u4E0D\u5230\uFF0C\u9664\u975E\u522B\u5904\u6709\u94FE\u63A5\u628A\u722C\u866B\u5E26\u8FC7\u53BB\u3002`
+    );
+  }
+  if (dead.length) warnings.push(`\u5730\u56FE\u91CC\u6709 ${dead.length} \u4E2A\u5730\u5740\u6253\u4E0D\u5F00\uFF08404/410\uFF09\uFF0C\u7B49\u4E8E\u7ED9\u641C\u7D22\u5F15\u64CE\u9012\u4E86\u6B7B\u94FE\u3002`);
+  if (noindexInSitemap.length) {
+    warnings.push(
+      `\u6709 ${noindexInSitemap.length} \u4E2A\u5730\u5740\u5728\u5730\u56FE\u91CC\u3001\u9875\u9762\u81EA\u5DF1\u5374\u662F noindex\uFF1A\u641C\u7D22\u5F15\u64CE\u4F1A\u62A5\u300C\u5DF2\u63D0\u4EA4\u4F46\u88AB\u6392\u9664\u300D\u3002`
+    );
+  }
+  if (unreachable.length) {
+    warnings.push(`${unreachable.length} \u4E2A\u5730\u5740\u8FD9\u6B21\u6CA1\u53D6\u5230\uFF08\u9650\u6D41\u6216\u7F51\u7EDC\uFF09\uFF0C\u6CA1\u6709\u7ED3\u8BBA\u2014\u2014\u8FC7\u51E0\u5206\u949F\u91CD\u8DD1\u4E00\u6B21\u3002`);
+  }
+  return {
+    inventory: { total: options2.inventory.length, byType },
+    sitemap: {
+      entry: options2.sitemap.entry,
+      urls: options2.sitemap.urls.length,
+      documents: options2.sitemap.documents,
+      matched,
+      extra: extras.length
+    },
+    missing,
+    dead,
+    unreachable,
+    noindexInSitemap,
+    foreignHost,
+    pageUnreachable,
+    extraSamples: extras.slice(0, sampleSize),
+    warnings
+  };
+}
+function hasIndexProblems(report2) {
+  return report2.missing.length > 0 || report2.dead.length > 0 || report2.noindexInSitemap.length > 0 || report2.foreignHost.length > 0 || report2.pageUnreachable.length > 0 || report2.sitemap.urls === 0;
+}
+
+// src/lib/siteDoctorCmd.ts
+var TYPE_LABEL = { page: "page", post: "post", [PRODUCT_TYPE]: "product" };
+function clampInt(raw, fallback, min, max) {
+  const n = Number(raw ?? fallback);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, Math.trunc(n)));
+}
+var sleep2 = (ms) => new Promise((resolve23) => setTimeout(resolve23, ms));
+async function fetchPage(url) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(url, {
+        redirect: "follow",
+        headers: { "user-agent": "Mozilla/5.0 (compatible; PufferGoDoctor/1.0)", accept: "text/html,*/*" },
+        signal: AbortSignal.timeout(2e4)
+      });
+      if (res.status === 200) {
+        const html2 = await res.text();
+        return { url, kind: "ok", status: 200, html: html2, noindex: isNoindex(res.headers, html2) };
+      }
+      try {
+        await res.body?.cancel();
+      } catch {
+      }
+      if ((res.status === 429 || res.status === 503 || res.status >= 500) && attempt === 0) {
+        await sleep2(1500);
+        continue;
+      }
+      if (res.status === 429 || res.status === 503)
+        return { url, kind: "throttled", status: res.status, html: "", noindex: false };
+      if (res.status === 404 || res.status === 410)
+        return { url, kind: "dead", status: res.status, html: "", noindex: false };
+      return { url, kind: "error", status: res.status, html: "", noindex: false };
+    } catch (e) {
+      if (attempt === 0) {
+        await sleep2(1500);
+        continue;
+      }
+      return {
+        url,
+        kind: "error",
+        status: e instanceof Error ? e.message.slice(0, 60) : "error",
+        html: "",
+        noindex: false
+      };
+    }
+  }
+  return { url, kind: "error", status: "error", html: "", noindex: false };
+}
+async function fetchPages(urls, concurrency = 6) {
+  const out = [];
+  for (let i = 0; i < urls.length; i += concurrency) {
+    const batch = urls.slice(i, i + concurrency);
+    out.push(...await Promise.all(batch.map(fetchPage)));
+  }
+  return out;
+}
+async function publishedInventory(c, warnings) {
+  const items = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const type of ["page", "post", PRODUCT_TYPE]) {
+    const label = TYPE_LABEL[type] ?? type;
+    try {
+      for (let page = 1; page < 60; page++) {
+        const res = await c.findPosts({ type, status: "publish", page });
+        for (const item of res?.items ?? []) {
+          const url = item.link ?? item.permalink;
+          if (!url || item.status && item.status !== "publish") continue;
+          const key = normalizeUrl2(url);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          items.push({ type: label, url, title: item.title });
+        }
+        if (!res?.pages || page >= res.pages) break;
+      }
+    } catch {
+      warnings.push(`\u8BFB\u4E0D\u5230 ${label} \u6E05\u5355\uFF08\u8FD9\u4E2A\u7AD9\u53EF\u80FD\u6CA1\u6709\u8FD9\u79CD\u5185\u5BB9\uFF09\uFF0C\u8FD9\u4E00\u7C7B\u6CA1\u53C2\u4E0E\u5BF9\u8D26\u3002`);
+    }
+  }
+  return items;
+}
+function imageFindings(problems) {
+  return problems.map((p) => {
+    if (p.reason === "source_leftover") {
+      return {
+        code: "G3",
+        level: "blocker",
+        url: p.url,
+        title: p.page,
+        message: "\u8FD9\u5F20\u56FE\u8FD8\u6307\u7740\u6E90\u7AD9\uFF0C\u539F\u7AD9\u4E00\u5173\u5C31\u88C2\u3002"
+      };
+    }
+    if (p.reason === "missing") {
+      return {
+        code: "G2",
+        level: "blocker",
+        url: p.url,
+        title: p.page,
+        message: "\u8FD9\u5F20\u56FE\u5728\u76EE\u6807\u7AD9\u6253\u4E0D\u5F00\uFF08404\uFF09\uFF0C\u6587\u4EF6\u6CA1\u4F20\u4E0A\u53BB\u3002"
+      };
+    }
+    if (p.reason === "throttled") {
+      return {
+        code: "G2",
+        level: "warning",
+        url: p.url,
+        title: p.page,
+        message: "\u4E3B\u673A\u5728\u9650\u6D41\uFF08429\uFF09\uFF0C\u4E0D\u662F\u56FE\u4E22\u4E86\uFF0C\u8FC7\u51E0\u5206\u949F\u518D\u770B\u3002"
+      };
+    }
+    return {
+      code: "G2",
+      level: "warning",
+      url: p.url,
+      title: p.page,
+      message: "\u53D6\u4E0D\u5230\u8FD9\u5F20\u56FE\uFF0C\u5730\u5740\u6216\u54CD\u5E94\u6709\u95EE\u9898\u3002"
+    };
+  });
+}
+function indexFindings(report2) {
+  const out = [];
+  for (const p of report2.missing) {
+    out.push({
+      code: "I1",
+      level: "blocker",
+      url: p.url,
+      title: p.title,
+      message: "\u8FD9\u9875\u5DF2\u53D1\u5E03\u3001\u4E5F\u6CA1\u58F0\u660E\u4E0D\u6536\u5F55\uFF0C\u4F46\u4E0D\u5728\u7AD9\u70B9\u5730\u56FE\u91CC\uFF1A\u641C\u7D22\u5F15\u64CE\u53EF\u80FD\u6C38\u8FDC\u4E0D\u77E5\u9053\u5B83\u5B58\u5728\u3002"
+    });
+  }
+  for (const p of report2.dead) {
+    out.push({ code: "I2", level: "blocker", url: p.url, message: `\u5730\u56FE\u91CC\u6709\u8FD9\u4E2A\u5730\u5740\uFF0C\u4F46\u6253\u4E0D\u5F00\uFF08${p.status}\uFF09\u3002` });
+  }
+  for (const p of report2.foreignHost) {
+    out.push({ code: "I3", level: "blocker", url: p.url, message: "\u5730\u56FE\u91CC\u7684\u5730\u5740\u4E0D\u5728\u8FD9\u4E2A\u7AD9\u4E0A\uFF0C\u591A\u534A\u8FD8\u6307\u7740\u522B\u7684\u57DF\u540D\u3002" });
+  }
+  for (const p of report2.noindexInSitemap) {
+    out.push({
+      code: "I6",
+      level: "blocker",
+      url: p.url,
+      message: "\u5730\u5740\u5728\u5730\u56FE\u91CC\uFF0C\u9875\u9762\u81EA\u5DF1\u5374\u58F0\u660E\u4E86 noindex\uFF1A\u9012\u4E0A\u53BB\u4E5F\u4F1A\u88AB\u6392\u9664\u3002"
+    });
+  }
+  for (const p of report2.pageUnreachable) {
+    out.push({
+      code: "G1",
+      level: "blocker",
+      url: p.url,
+      title: p.title,
+      message: `\u8FD9\u4E2A\u5DF2\u53D1\u5E03\u9875\u9762\u6253\u4E0D\u5F00\uFF08${p.status}\uFF09\u3002`
+    });
+  }
+  return out;
+}
+function wantedGroups(raw) {
+  const items = (raw ?? "index,images").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean);
+  const unknown = items.filter((i) => i !== "index" && i !== "images" && i !== "all");
+  if (unknown.length)
+    return { groups: /* @__PURE__ */ new Set(), error: `--checks \u53EA\u8BA4 index\u3001images \u6216 all\uFF0C\u4E0D\u8BA4\uFF1A${unknown.join("\u3001")}` };
+  if (items.includes("all")) return { groups: /* @__PURE__ */ new Set(["index", "images"]) };
+  return { groups: new Set(items) };
+}
+async function cmdSiteDoctor(ctx) {
+  const { groups, error } = wantedGroups(ctx.flags.get("checks"));
+  if (error) return { ok: false, code: "usage", message: `${error}\u3002\u7528\u6CD5\uFF1A--checks index,images` };
+  const maxPages = clampInt(ctx.flags.get("max-pages"), 200, 1, 1e3);
+  const maxUrls = clampInt(ctx.flags.get("max-urls"), 300, 1, 2e3);
+  const sourceOrigin = (ctx.flags.get("source") || "").trim() || void 0;
+  const doIndex = groups.has("index");
+  const doImages = groups.has("images");
+  return runWith(client, ctx, async (c) => {
+    const warnings = [];
+    const inventory = await publishedInventory(c, warnings);
+    const inventoryUrls = inventory.map((item) => item.url);
+    const capped = inventoryUrls.slice(0, maxPages);
+    if (capped.length < inventoryUrls.length) {
+      warnings.push(`\u5DF2\u53D1\u5E03\u5185\u5BB9\u8D85\u8FC7 ${maxPages} \u4E2A\uFF0C\u53EA\u67E5\u4E86\u524D ${maxPages} \u4E2A\uFF08\u7528 --max-pages \u8C03\u9AD8\uFF09\u3002`);
+    }
+    const pages2 = await fetchPages(capped);
+    const probes = /* @__PURE__ */ new Map();
+    for (const page of pages2)
+      probes.set(normalizeUrl2(page.url), { kind: page.kind, status: page.status, noindex: page.noindex });
+    const sitemap = doIndex ? await loadSitemap(c.siteUrl) : null;
+    if (sitemap) {
+      const extra2 = sitemap.urls.filter((url) => !probes.has(normalizeUrl2(url))).slice(0, maxUrls);
+      if (extra2.length) {
+        for (const page of await fetchPages(extra2)) {
+          probes.set(normalizeUrl2(page.url), { kind: page.kind, status: page.status, noindex: page.noindex });
+        }
+      }
+    }
+    const html2 = pages2.filter((p) => p.html).map((p) => ({ url: p.url, html: p.html }));
+    const imageReport = doImages ? await verifyPageImages(html2, { sourceOrigin }) : null;
+    const indexReport = sitemap ? buildIndexReport({ siteUrl: c.siteUrl, inventory, sitemap, probes, sampleSize: 5 }) : null;
+    const pageFailures = pages2.filter((p) => p.kind !== "ok").map((p) => ({
+      code: "G1",
+      level: p.kind === "throttled" ? "warning" : "blocker",
+      url: p.url,
+      message: p.kind === "throttled" ? "\u4E3B\u673A\u5728\u9650\u6D41\uFF08429\uFF09\uFF0C\u8FD9\u9875\u8FD9\u6B21\u6CA1\u53D6\u5230\u3002" : `\u8FD9\u9875\u6253\u4E0D\u5F00\uFF08${p.status}\uFF09\u3002`
+    }));
+    const imageProblems = imageReport ? [...imageFindings(imageReport.problems), ...pageFailures] : pageFailures;
+    if (imageReport?.unbound.length) {
+      const byName = /* @__PURE__ */ new Map();
+      for (const u of imageReport.unbound) {
+        const pages3 = byName.get(u.url) ?? [];
+        pages3.push(u.page);
+        byName.set(u.url, pages3);
+      }
+      for (const [name, pages3] of byName) {
+        imageProblems.unshift({
+          code: "G4",
+          level: "blocker",
+          url: name,
+          title: pages3.slice(0, 3).join("\u3001"),
+          message: `\u8FD9\u4E2A\u533A\u5757\u7684\u56FE\u7247\u5199\u7684\u662F\u5B57\u6BB5\u540D\u300C${name}\u300D\u800C\u4E0D\u662F\u5730\u5740\uFF0C\u5171 ${pages3.length} \u5904\uFF1A\u6A21\u677F\u5728\uFF0C\u6570\u636E\u6CA1\u5230\u3002\u6309\u7EC4\u4EF6\uFF0B\u6570\u636E\u628A\u8FD9\u4E00\u5757\u91CD\u65B0\u5199\u4E00\u904D\uFF0C\u56FE\u624D\u4F1A\u56DE\u6765\u3002`
+        });
+      }
+    }
+    const indexProblems = indexReport ? indexFindings(indexReport) : [];
+    const allProblems = [...indexProblems, ...imageProblems];
+    const checks = {};
+    if (indexReport) {
+      checks.index = {
+        ok: !hasIndexProblems(indexReport),
+        counts: {
+          published: { total: indexReport.inventory.total, ...indexReport.inventory.byType },
+          inSitemap: { urls: indexReport.sitemap.urls, matched: indexReport.sitemap.matched },
+          sitemapEntry: indexReport.sitemap.entry ?? null,
+          sitemapDocuments: indexReport.sitemap.documents
+        },
+        problems: indexProblems.slice(0, 50)
+      };
+    }
+    if (imageReport) {
+      checks.images = {
+        ok: imageReport.unbound.length === 0 && imageReport.problems.every((p) => p.reason !== "missing" && p.reason !== "source_leftover"),
+        counts: { pages: html2.length, ...imageReport.images, unbound: imageReport.unbound.length },
+        hosts: imageReport.hosts,
+        problems: imageProblems.slice(0, 50),
+        ...imageReport.unbound.length ? { unbound: imageReport.unbound.slice(0, 50) } : {}
+      };
+    }
+    return {
+      ok: !allProblems.some((p) => p.level === "blocker"),
+      target: c.siteUrl,
+      checks,
+      summary: {
+        blockers: allProblems.filter((p) => p.level === "blocker").length,
+        warnings: allProblems.filter((p) => p.level === "warning").length
+      },
+      warnings: [...warnings, ...indexReport?.warnings ?? [], ...imageReport?.warnings ?? []].slice(0, 20),
+      next: nextStep(
+        indexReport,
+        imageReport,
+        allProblems.every((p) => p.level !== "blocker")
+      )
+    };
+  });
+}
+function nextStep(index, images, clean) {
+  if (index) {
+    if (index.sitemap.urls === 0) {
+      return "\u8FD9\u4E2A\u7AD9\u6CA1\u6709\u53EF\u8BFB\u7684\u7AD9\u70B9\u5730\u56FE\uFF1A\u641C\u7D22\u5F15\u64CE\u53EA\u80FD\u9760\u722C\u94FE\u63A5\u53D1\u73B0\u9875\u9762\uFF0C\u65B0\u9875\u53EF\u80FD\u5F88\u4E45\u4E0D\u8FDB\u7D22\u5F15\u3002\u5148\u8BA9\u7AD9\u70B9\u5730\u56FE\u80FD\u7528\uFF0C\u518D\u91CD\u8DD1\u3002";
+    }
+    if (index.missing.length) {
+      return `\u6709 ${index.missing.length} \u4E2A\u5DF2\u53D1\u5E03\u5185\u5BB9\u4E0D\u5728\u7AD9\u70B9\u5730\u56FE\u91CC\uFF08\u5DF2\u6392\u9664 noindex \u7684\u60C5\u51B5\uFF09\u3002\u5148\u786E\u8BA4\u5B83\u4EEC\u4E0D\u662F\u88AB\u5730\u56FE\u8BBE\u7F6E\u6392\u9664\uFF0C\u518D\u91CD\u8DD1\u672C\u6761\u547D\u4EE4\u3002\u5185\u5BB9\u672C\u8EAB\u8981\u4E0D\u8981\u6539\uFF0C\u8DD1 puffergo content check\u3002`;
+    }
+    if (index.dead.length || index.noindexInSitemap.length || index.foreignHost.length) {
+      return "\u5730\u56FE\u672C\u8EAB\u6709\u95EE\u9898\uFF08\u6B7B\u94FE\uFF0F\u548C noindex \u51B2\u7A81\uFF0F\u57DF\u540D\u4E0D\u5BF9\uFF09\uFF1A\u6309\u4E0A\u9762\u5217\u7684\u5730\u5740\u9010\u4E2A\u5904\u7406\u3002";
+    }
+  }
+  if (images?.problems.some((p) => p.reason === "missing")) {
+    return "\u6709\u56FE\u5728\u7AD9\u4E0A\u6253\u4E0D\u5F00\uFF1A\u91CD\u8DD1\u4E00\u6B21 site import\uFF08\u56FE\u6309 sha \u590D\u7528\uFF0C\u4E0D\u4F1A\u91CD\u590D\u4E0A\u4F20\uFF09\uFF1B\u8FD8\u7F3A\u5C31\u662F\u5185\u5BB9\u5305\u91CC\u539F\u672C\u6CA1\u6709\u3002";
+  }
+  if (clean) {
+    const parts = [index ? "\u8BE5\u8FDB\u5730\u56FE\u7684\u90FD\u5728" : "", images ? "\u56FE\u4E5F\u90FD\u5728" : ""].filter(Boolean);
+    const both = parts.length === 2 ? `\u3001${parts[0]}\u3001${parts[1]}` : parts.length ? `\u3001${parts[0]}` : "";
+    return `\u7AD9\u5916\u770B\u6CA1\u6709\u95EE\u9898\uFF1A\u9875\u9762\u90FD\u6253\u5F97\u5F00${both}\u3002\u5185\u5BB9\u5C42\u9762\u8DD1 puffergo content check\u3002`;
+  }
+  return "\u6309\u4E0A\u9762\u5217\u7684\u95EE\u9898\u9010\u4E2A\u5904\u7406\uFF0C\u6539\u5B8C\u91CD\u8DD1\u672C\u6761\u547D\u4EE4\u3002";
+}
+
+// src/lib/siteCheckCmd.ts
+var SITE_CHECK_USAGE = "puffergo site check [--max-pages <n>] [--site <url>]";
+function clampInt2(raw, fallback, min, max) {
+  const n = Number(raw ?? fallback);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, Math.trunc(n)));
+}
+function configFindings(cfg, fields) {
+  const out = [];
+  const values = cfg.values ?? {};
+  for (const id of Object.keys(fields)) {
+    const v = values[id];
+    if (!v) continue;
+    if (v.error) {
+      out.push({
+        code: "C1",
+        level: "warning",
+        setting: id,
+        message: `${fields[id].label} \u8BFB\u4E0D\u51FA\u6765\uFF1A${v.error}`
+      });
+    }
+  }
+  const title = values["title"]?.value ?? cfg.values?.["siteTitle"]?.value;
+  if (typeof title === "string" && title.trim() === "") {
+    out.push({
+      code: "C2",
+      level: "warning",
+      setting: "title",
+      message: "\u7AD9\u70B9\u6807\u9898\u662F\u7A7A\u7684\uFF1A\u6D4F\u89C8\u5668\u6807\u7B7E\u548C\u641C\u7D22\u7ED3\u679C\u91CC\u4F1A\u663E\u793A\u9ED8\u8BA4\u540D\u79F0\u3002"
+    });
+  }
+  return out;
+}
+async function cmdSiteCheck(ctx) {
+  const maxPages = clampInt2(ctx.flags.get("max-pages"), 200, 1, 1e3);
+  return runWith(client, ctx, async (c) => {
+    const cfg = await c.getSiteConfig();
+    const fields = cfg.fields ?? {};
+    const findings = configFindings(cfg, fields);
+    const warnings = [];
+    const inventory = await publishedInventory(c, warnings);
+    const capped = inventory.slice(0, maxPages);
+    if (capped.length < inventory.length) {
+      warnings.push(`\u5DF2\u53D1\u5E03\u5185\u5BB9\u8D85\u8FC7 ${maxPages} \u4E2A\uFF0C\u53EA\u67E5\u4E86\u524D ${maxPages} \u4E2A\uFF08\u7528 --max-pages \u8C03\u9AD8\uFF09\u3002`);
+    }
+    const pages2 = await fetchPages(capped.map((i) => i.url));
+    const dead = pages2.filter((p) => p.kind === "dead" || p.kind === "error");
+    const throttled = pages2.filter((p) => p.kind === "throttled");
+    for (const p of dead) {
+      findings.push({
+        code: "U1",
+        level: "blocker",
+        url: p.url,
+        message: `\u8FD9\u9875\u6253\u4E0D\u5F00\uFF08${p.status}\uFF09\u3002`
+      });
+    }
+    for (const p of throttled) {
+      findings.push({
+        code: "U2",
+        level: "warning",
+        url: p.url,
+        message: "\u4E3B\u673A\u5728\u9650\u6D41\uFF08429\uFF09\uFF0C\u8FD9\u9875\u8FD9\u6B21\u6CA1\u53D6\u5230\uFF0C\u8FC7\u51E0\u5206\u949F\u518D\u67E5\u3002"
+      });
+    }
+    let indexReport = null;
+    try {
+      const sitemap = await loadSitemap(c.siteUrl);
+      if (sitemap.urls.length) {
+        const probes = /* @__PURE__ */ new Map();
+        for (const page of pages2)
+          probes.set(normalizeUrl2(page.url), { kind: page.kind, status: page.status, noindex: page.noindex });
+        const extra2 = sitemap.urls.filter((u) => !probes.has(normalizeUrl2(u))).slice(0, 60);
+        if (extra2.length) {
+          for (const page of await fetchPages(extra2))
+            probes.set(normalizeUrl2(page.url), { kind: page.kind, status: page.status, noindex: page.noindex });
+        }
+        indexReport = buildIndexReport({ siteUrl: c.siteUrl, inventory: capped, sitemap, probes, sampleSize: 0 });
+        for (const m of indexReport.missing) {
+          findings.push({
+            code: "I1",
+            level: "blocker",
+            url: m.url,
+            message: "\u8FD9\u9875\u5DF2\u53D1\u5E03\u3001\u4E5F\u6CA1\u58F0\u660E\u4E0D\u6536\u5F55\uFF0C\u4F46\u4E0D\u5728\u7AD9\u70B9\u5730\u56FE\u91CC\uFF1A\u641C\u7D22\u5F15\u64CE\u53EF\u80FD\u6C38\u8FDC\u4E0D\u77E5\u9053\u5B83\u5B58\u5728\u3002"
+          });
+        }
+        for (const dl of indexReport.dead) {
+          findings.push({
+            code: "I2",
+            level: "blocker",
+            url: dl.url,
+            message: `\u5730\u56FE\u91CC\u6709\u8FD9\u4E2A\u5730\u5740\uFF0C\u4F46\u6253\u4E0D\u5F00\uFF08${dl.status}\uFF09\u3002`
+          });
+        }
+        for (const f of indexReport.foreignHost) {
+          findings.push({
+            code: "I3",
+            level: "blocker",
+            url: f.url,
+            message: "\u5730\u56FE\u91CC\u7684\u5730\u5740\u4E0D\u5728\u8FD9\u4E2A\u7AD9\u4E0A\uFF0C\u591A\u534A\u8FD8\u6307\u7740\u522B\u7684\u57DF\u540D\u3002"
+          });
+        }
+        for (const n of indexReport.noindexInSitemap.slice(0, 20)) {
+          findings.push({
+            code: "I6",
+            level: "warning",
+            url: n.url,
+            message: "\u5730\u5740\u5728\u5730\u56FE\u91CC\uFF0C\u9875\u9762\u81EA\u5DF1\u5374\u58F0\u660E\u4E86 noindex\uFF1A\u9012\u4E0A\u53BB\u4E5F\u4F1A\u88AB\u6392\u9664\u3002"
+          });
+        }
+        warnings.push(...indexReport.warnings.slice(0, 5));
+      } else {
+        findings.push({
+          code: "I0",
+          level: "warning",
+          message: "\u8FD9\u4E2A\u7AD9\u6CA1\u6709\u53EF\u8BFB\u7684\u7AD9\u70B9\u5730\u56FE\uFF08\u6216\u5730\u56FE\u4E3A\u7A7A\uFF09\uFF1A\u65B0\u9875\u9762\u53EF\u80FD\u957F\u671F\u4E0D\u8FDB\u7D22\u5F15\u3002"
+        });
+      }
+    } catch {
+      warnings.push("\u7AD9\u70B9\u5730\u56FE\u5BF9\u8D26\u6CA1\u8DD1\u6210\uFF08\u8BFB\u53D6\u5931\u8D25\uFF09\uFF0C\u672C\u6761\u7ED3\u679C\u4E0D\u542B\u5730\u56FE\u68C0\u67E5\u3002");
+    }
+    const statusCounts = {};
+    for (const p of pages2) {
+      const key = p.kind === "ok" ? "200" : String(p.status);
+      statusCounts[key] = (statusCounts[key] ?? 0) + 1;
+    }
+    const blockers = findings.filter((f) => f.level === "blocker");
+    const warningFindings = findings.filter((f) => f.level === "warning");
+    return {
+      ok: blockers.length === 0,
+      target: c.siteUrl,
+      checks: {
+        config: {
+          ok: !findings.some((f) => f.code === "C1"),
+          // The permalink is recorded exactly as stored. This command does not judge it or change it.
+          permalinkStructure: cfg.values?.["permalink"]?.value ?? null,
+          values: Object.fromEntries(Object.keys(fields).map((id) => [id, cfg.values?.[id]?.value ?? null]))
+        },
+        addresses: {
+          ok: dead.length === 0,
+          checked: pages2.length,
+          statusCounts
+        },
+        ...indexReport ? {
+          sitemap: {
+            ok: !hasIndexProblems(indexReport),
+            entry: indexReport.sitemap.entry ?? null,
+            urls: indexReport.sitemap.urls,
+            matched: indexReport.sitemap.matched,
+            missing: indexReport.missing.length,
+            dead: indexReport.dead.length,
+            foreignHost: indexReport.foreignHost.length,
+            noindexInSitemap: indexReport.noindexInSitemap.length,
+            extrasCount: indexReport.sitemap.extra,
+            extraSamples: indexReport.extraSamples.slice(0, 10)
+          }
+        } : {}
+      },
+      summary: {
+        blockers: blockers.length,
+        warnings: warningFindings.length,
+        pagesChecked: pages2.length
+      },
+      findings,
+      warnings,
+      next: blockers.length ? "\u5148\u5904\u7406\u4E0A\u9762 blocker \u7684\u9875\u9762\u5730\u5740\uFF08\u9010\u4E2A\u6253\u5F00\u786E\u8BA4\uFF09\uFF0C\u518D\u91CD\u8DD1\u672C\u6761\u547D\u4EE4\u3002" : "\u9875\u9762\u5730\u5740\u90FD\u80FD\u6253\u5F00\uFF0C\u914D\u7F6E\u5DF2\u8BFB\u51FA\uFF1B\u4EBA\u5DE5\u518D\u770B\u4E00\u773C\u914D\u7F6E\u548C\u9996\u9875\u5373\u53EF\u3002"
+    };
+  });
+}
+
+// src/lib/siteFinishCmd.ts
+import { readFile as readFile23 } from "node:fs/promises";
+import { resolve as resolve18 } from "node:path";
+var SITE_FINISH_USAGE = "puffergo site finish <manifest.json | -> [--dry] [--max-pages <n>] [--site <url>]   # \u914D\u7F6E\u5355\u4E00\u6B21\u5957\u5B8C + \u6536\u5C3E\u81EA\u68C0";
+var FIRST = ["modules"];
+function diffPaths2(current, wanted, prefix = "") {
+  if (wanted === null || typeof wanted !== "object" || Array.isArray(wanted)) {
+    return JSON.stringify(current) === JSON.stringify(wanted) ? [] : [{ path: prefix || ".", from: current, to: wanted }];
+  }
+  const out = [];
+  const cur = current && typeof current === "object" && !Array.isArray(current) ? current : {};
+  for (const [k, v] of Object.entries(wanted)) {
+    out.push(...diffPaths2(cur[k], v, prefix ? `${prefix}.${k}` : k));
+  }
+  return out;
+}
+async function readManifest(ctx) {
+  const target = ctx.positional[0];
+  let raw;
+  if (target === "-") {
+    const chunks = [];
+    for await (const chunk of process.stdin) chunks.push(chunk);
+    raw = Buffer.concat(chunks).toString("utf8");
+  } else {
+    if (!target) throw Object.assign(new Error(`\u7528\u6CD5\uFF1A${SITE_FINISH_USAGE}`), { code: "usage" });
+    try {
+      raw = await readFile23(resolve18(target), "utf8");
+    } catch {
+      throw Object.assign(new Error(`\u672A\u627E\u5230\u914D\u7F6E\u5355\uFF1A${target}`), { code: "file_not_found" });
+    }
+  }
+  let json;
+  try {
+    json = JSON.parse(raw);
+  } catch (e) {
+    throw Object.assign(new Error(`\u914D\u7F6E\u5355\u4E0D\u662F\u5408\u6CD5 JSON\uFF1A${e instanceof Error ? e.message : String(e)}`), {
+      code: "invalid_json"
+    });
+  }
+  if (!json || typeof json !== "object" || Array.isArray(json)) {
+    throw Object.assign(new Error('\u914D\u7F6E\u5355\u9876\u5C42\u5FC5\u987B\u662F\u5BF9\u8C61\uFF1A{ "<setting>": <value>, \u2026 }'), { code: "invalid_json" });
+  }
+  const doc = json;
+  const inner = doc.changes ?? doc.config;
+  if (inner && typeof inner === "object" && !Array.isArray(inner)) return inner;
+  return doc;
+}
+async function cmdSiteFinish(ctx) {
+  let changes;
+  try {
+    changes = await readManifest(ctx);
+  } catch (e) {
+    const err = e;
+    return {
+      ok: false,
+      code: err.code ?? "usage",
+      fix: "ai",
+      message: err.message ?? String(e),
+      ...err.code === "usage" ? { usage: SITE_FINISH_USAGE } : {}
+    };
+  }
+  const ids = Object.keys(changes);
+  if (!ids.length) {
+    return { ok: false, code: "usage", fix: "ai", message: `\u914D\u7F6E\u5355\u662F\u7A7A\u7684\u3002\u7528\u6CD5\uFF1A${SITE_FINISH_USAGE}` };
+  }
+  const dry = ctx.flags.get("dry") === "true";
+  const ordered = [...FIRST.filter((id) => ids.includes(id)), ...ids.filter((id) => !FIRST.includes(id))];
+  let c;
+  try {
+    c = await client(ctx);
+  } catch (e) {
+    return errorOutput(e);
+  }
+  const applied = {};
+  const failed = [];
+  if (dry) {
+    try {
+      const cfg = await c.getSiteConfig();
+      for (const id of ordered) {
+        const current = cfg.values?.[id]?.value;
+        const wanted = changes[id];
+        const paths = diffPaths2(current, wanted);
+        applied[id] = {
+          wouldChange: paths.length > 0,
+          ...paths.length ? { changes: paths } : {}
+        };
+      }
+      return { ok: true, site: c.siteUrl, mode: "dry_run", planned: applied };
+    } catch (e) {
+      return errorOutput(e);
+    }
+  }
+  for (const id of ordered) {
+    try {
+      const res = await c.updateSiteConfig({ [id]: changes[id] });
+      applied[id] = res.results?.[id] ?? { ok: res.ok === true };
+      if (!res.results?.[id]?.ok) failed.push(id);
+    } catch (e) {
+      const out = errorOutput(e);
+      applied[id] = { ok: false, error: out.message ?? String(e) };
+      failed.push(id);
+    }
+  }
+  const check = await cmdSiteCheck(ctx);
+  const blockers = Number(check.summary?.blockers ?? 0);
+  return {
+    ok: failed.length === 0 && blockers === 0,
+    site: c.siteUrl,
+    mode: "apply",
+    applied,
+    failed,
+    check: {
+      ok: check.ok,
+      summary: check.summary,
+      findings: (check.findings ?? []).slice(0, 50),
+      permalinkStructure: check.checks?.config?.permalinkStructure ?? null
+    },
+    next: failed.length ? `\u6709 ${failed.length} \u9879\u914D\u7F6E\u6CA1\u5199\u8FDB\u53BB\uFF08\u89C1 applied \u91CC\u6BCF\u9879\u7684 error\uFF09\u3002\u4FEE\u597D\u503C\u518D\u8DD1\u4E00\u6B21\uFF0C\u53EA\u4F20\u8FD9\u51E0\u9879\u5373\u53EF\u3002` : blockers ? `\u914D\u7F6E\u90FD\u5199\u4E0A\u4E86\uFF0C\u4F46\u6536\u5C3E\u68C0\u67E5\u53D1\u73B0 ${blockers} \u4E2A\u6253\u4E0D\u5F00\u7684\u9875\u9762\uFF08\u89C1 check.findings\uFF09\uFF1A\u5148\u5904\u7406\u8FD9\u4E9B\u5730\u5740\u518D\u4EA4\u4ED8\u3002` : "\u914D\u7F6E\u5168\u90E8\u843D\u5730\u3001\u9875\u9762\u90FD\u80FD\u6253\u5F00\u3002\u4EBA\u5DE5\u8FC7\u4E00\u773C\u9996\u9875\u548C\u8054\u7CFB\u9875\u5373\u53EF\u4EA4\u4ED8\u3002"
+  };
+}
+
+// src/lib/configCmd.ts
+import { readFile as readFile24 } from "node:fs/promises";
+import { resolve as resolve19 } from "node:path";
+var CONFIG_USAGE = [
+  "puffergo config get [--site <url>]",
+  `puffergo config set <file.json | --data '{"<setting>":<value>}'> [--site <url>]`
+].join("\n");
+async function cmdConfigGet(ctx) {
+  try {
+    const c = await client(ctx);
+    const res = await c.getSiteConfig();
+    const fields = res.fields ?? {};
+    const values = res.values ?? {};
+    const rows = Object.keys(fields).map((id) => {
+      const f = fields[id];
+      const v = values[id] ?? { value: null, error: null, readonly: f.readonly };
+      return {
+        id,
+        label: f.label,
+        layer: f.layer,
+        scope: f.scope,
+        group: f.group,
+        readonly: f.readonly,
+        value: v.value,
+        ...v.error ? { error: v.error } : {}
+      };
+    });
+    const failing = rows.filter((r) => r.error).map((r) => r.id);
+    return {
+      ok: failing.length === 0,
+      site: c.siteUrl,
+      fields,
+      config: Object.fromEntries(rows.map((r) => [r.id, r.value])),
+      items: rows,
+      ...failing.length ? { errors: failing } : {}
+    };
+  } catch (e) {
+    return errorOutput(e);
+  }
+}
+async function readChanges(ctx) {
+  const inline2 = ctx.flags.get("data");
+  if (inline2 !== void 0) return parseChanges(inline2, "--data");
+  const target = ctx.positional[0];
+  if (!target) {
+    throw Object.assign(new Error(`\u7528\u6CD5\uFF1A${CONFIG_USAGE}`), { code: "usage" });
+  }
+  if (target === "-") {
+    const chunks = [];
+    for await (const chunk of process.stdin) chunks.push(chunk);
+    return parseChanges(Buffer.concat(chunks).toString("utf8"), "stdin");
+  }
+  let raw;
+  try {
+    raw = await readFile24(resolve19(target), "utf8");
+  } catch {
+    throw Object.assign(new Error(`\u672A\u627E\u5230\u914D\u7F6E\u6587\u4EF6\uFF1A${target}`), { code: "file_not_found" });
+  }
+  return parseChanges(raw, target);
+}
+function parseChanges(raw, where) {
+  let json;
+  try {
+    json = JSON.parse(raw);
+  } catch (e) {
+    throw Object.assign(new Error(`${where} \u4E0D\u662F\u5408\u6CD5 JSON\uFF1A${e instanceof Error ? e.message : String(e)}`), {
+      code: "invalid_json"
+    });
+  }
+  if (!json || typeof json !== "object" || Array.isArray(json)) {
+    throw Object.assign(new Error(`${where} \u9876\u5C42\u5FC5\u987B\u662F\u4E00\u4E2A\u5BF9\u8C61\uFF1A{ "<setting>": <value>, \u2026 }`), {
+      code: "invalid_json"
+    });
+  }
+  const inner = json.changes;
+  if (inner && typeof inner === "object" && !Array.isArray(inner)) return inner;
+  return json;
+}
+async function cmdConfigSet(ctx) {
+  let changes;
+  try {
+    changes = await readChanges(ctx);
+  } catch (e) {
+    const err = e;
+    return {
+      ok: false,
+      code: err.code ?? "usage",
+      fix: "ai",
+      message: err.message ?? String(e),
+      ...err.code === "usage" ? { usage: CONFIG_USAGE } : {}
+    };
+  }
+  const ids = Object.keys(changes);
+  if (!ids.length) {
+    return { ok: false, code: "usage", fix: "ai", message: `\u6CA1\u6709\u8981\u6539\u7684\u914D\u7F6E\u3002\u7528\u6CD5\uFF1A${CONFIG_USAGE}` };
+  }
+  try {
+    const c = await client(ctx);
+    const res = await c.updateSiteConfig(changes);
+    const results = res.results ?? {};
+    const failed = res.failed ?? Object.keys(results).filter((id) => !results[id]?.ok);
+    return {
+      ok: res.ok === true && failed.length === 0,
+      site: c.siteUrl,
+      changed: ids.filter((id) => results[id]?.ok),
+      failed,
+      results,
+      ...failed.length ? {
+        next: `\u6709 ${failed.length} \u9879\u6CA1\u5199\u8FDB\u53BB\uFF1A\u770B results \u91CC\u6BCF\u9879\u7684 error\u3002\u4FEE\u597D\u503C\u518D\u8DD1\u4E00\u6B21 config set\uFF0C\u53EA\u4F20\u8FD9\u51E0\u9879\u5373\u53EF\u3002`
+      } : {}
+    };
+  } catch (e) {
+    return errorOutput(e);
+  }
+}
 
 // src/lib/siteRegistry.ts
 var extra = /* @__PURE__ */ new Map();
@@ -19507,7 +21257,7 @@ function getSiteCommand(name) {
 }
 
 // src/lib/pluginsCmd.ts
-var PLUGINS_USAGE = 'puffergo plugins <list|install <slug\u2026> --customer-said "<customer words>"> [--dir <workdir>] [--site <url>]';
+var PLUGINS_USAGE = 'puffergo plugins <list|install <slug\u2026> --customer-said "<customer words>"|deactivate <slug\u2026>|activate <slug\u2026>> [--dir <workdir>] [--site <url>]';
 var STATE_ZH = {
   activated: "\u5DF2\u88C5\u5E76\u542F\u7528",
   installed: "\u5DF2\u88C5\u672A\u542F\u7528",
@@ -19563,10 +21313,7 @@ function describe(catalog) {
     })),
     ...catalog.rules ? {
       groups: Object.fromEntries(
-        Object.entries(catalog.rules).map(([key, slugs]) => [
-          key,
-          slugs.map((s) => bySlug.get(s)?.name ?? s)
-        ])
+        Object.entries(catalog.rules).map(([key, slugs]) => [key, slugs.map((s) => bySlug.get(s)?.name ?? s)])
       )
     } : {}
   };
@@ -19595,8 +21342,7 @@ async function installPlugins(ctx) {
       message: '\u88C5\u63D2\u4EF6\u4F1A\u6539\u5BA2\u6237\u7684\u7AD9\u3002\u5148\u628A `puffergo plugins list` \u7684\u7ED3\u679C\u8BB2\u7ED9\u5BA2\u6237\uFF08\u54EA\u51E0\u4E2A\u6CA1\u88C5\u3001\u5404\u81EA\u5E72\u561B\uFF09\uFF0C\u7B49\u4ED6\u8BF4\u884C\uFF0C\u518D\u5E26 --customer-said "<\u4ED6\u7684\u539F\u8BDD>" \u8DD1\u8FD9\u6761\u3002'
     };
   const wanted = ctx.positional.map((s) => s.trim().toLowerCase()).filter(Boolean);
-  if (!wanted.length)
-    return { ok: false, code: "usage", fix: "ai", message: PLUGINS_USAGE };
+  if (!wanted.length) return { ok: false, code: "usage", fix: "ai", message: PLUGINS_USAGE };
   const cfg = (await resolveSite2(ctx.dir, ctx.flags.get("site"))).config;
   const res = await readCatalog(cfg);
   if (!res.ok) return res.out;
@@ -19652,6 +21398,46 @@ async function installPlugins(ctx) {
     } : { next: "\u628A\u8FD9\u4E9B\u5982\u5B9E\u544A\u8BC9\u5BA2\u6237\uFF08\u88C5\u4E86\u51E0\u4E2A\u3001\u5404\u81EA\u5E72\u561B\uFF09\uFF0C\u518D\u5F80\u4E0B\u8D70\u3002" }
   };
 }
+async function setPluginStatus(ctx, action) {
+  const wanted = ctx.positional.map((s) => s.trim().toLowerCase()).filter(Boolean);
+  if (!wanted.length) {
+    return {
+      ok: false,
+      code: "usage",
+      message: `\u8981 ${action === "deactivate" ? "\u505C\u7528" : "\u542F\u7528"}\u54EA\u4E2A\uFF1F\u4F8B\u5982\uFF1Apuffergo plugins ${action} hostinger-ai-assistant`
+    };
+  }
+  const cfg = (await resolveSite2(ctx.dir, ctx.flags.get("site"))).config;
+  const res = await call(cfg, "POST", action, { selected: wanted });
+  if (res.status === 404) {
+    return {
+      ok: false,
+      code: "plugin_too_old",
+      message: "\u8FD9\u4E2A\u7AD9\u7684 PufferGo \u63D2\u4EF6\u592A\u65E7\uFF0C\u8FD8\u6CA1\u63D0\u4F9B\u505C\u7528/\u542F\u7528\u63A5\u53E3\u3002\u5148\u5347\u7EA7\u63D2\u4EF6\u518D\u8BD5\u3002"
+    };
+  }
+  const body = res.json;
+  if (res.status < 200 || res.status >= 300 || !body?.success) {
+    return {
+      ok: false,
+      code: "plugin_setup_failed",
+      message: body?.message || `\u8BF7\u6C42\u5931\u8D25\uFF08HTTP ${res.status}\uFF09`
+    };
+  }
+  const results = body.results ?? [];
+  const failed = results.filter((r) => r.ok === false);
+  return {
+    ok: failed.length === 0,
+    site: cfg.siteUrl,
+    action,
+    results: results.map((r) => ({
+      slug: r.slug,
+      status: r.status,
+      ...r.error ? { error: r.error } : {}
+    })),
+    note: failed.length > 0 ? `\u6709 ${failed.length} \u4E2A\u6CA1\u751F\u6548\uFF0C\u770B\u6BCF\u6761\u540E\u9762\u7684 error\u3002` : action === "deactivate" ? "\u5DF2\u505C\u7528\u3002\u540E\u53F0\u9875\u9762\u5E94\u8BE5\u8F7B\u5FEB\u4E00\u4E9B\u4E86\u3002" : "\u5DF2\u542F\u7528\u3002"
+  };
+}
 async function cmdPlugins(sub, ctx) {
   try {
     switch (sub) {
@@ -19659,6 +21445,10 @@ async function cmdPlugins(sub, ctx) {
         return await listPlugins(ctx);
       case "install":
         return await installPlugins(ctx);
+      case "deactivate":
+        return await setPluginStatus(ctx, "deactivate");
+      case "activate":
+        return await setPluginStatus(ctx, "activate");
       default:
         return { ok: false, code: "usage", message: PLUGINS_USAGE };
     }
@@ -19670,8 +21460,8 @@ async function cmdPlugins(sub, ctx) {
 }
 
 // src/lib/mediaCmd.ts
-import { mkdir as mkdir14, readFile as readFile23, writeFile as writeFile19 } from "node:fs/promises";
-import { join as join20, relative as relative4, resolve as resolve17 } from "node:path";
+import { mkdir as mkdir14, readFile as readFile25, writeFile as writeFile19 } from "node:fs/promises";
+import { join as join21, relative as relative4, resolve as resolve20 } from "node:path";
 var MEDIA_USAGE = "puffergo media fetch --spec <spec.json> --out <dir> [--width 1600] [--height 900] [--site <url>]";
 var DEFAULT_WIDTH = 1600;
 var DEFAULT_HEIGHT = 900;
@@ -19684,14 +21474,14 @@ async function cmdMedia(sub, ctx) {
   try {
     if (!specFile || !outFlag) throw new UsageError(MEDIA_USAGE);
     size = sizeFrom(ctx);
-    slots = await readSpec(resolve17(ctx.dir, specFile));
+    slots = await readSpec(resolve20(ctx.dir, specFile));
   } catch (e) {
     return errorOutput(e);
   }
   return runWith(client, ctx, (c) => fetchAll(c, ctx, slots, size, outFlag));
 }
 async function fetchAll(c, ctx, slots, size, outFlag) {
-  const outDir = resolve17(ctx.dir, outFlag);
+  const outDir = resolve20(ctx.dir, outFlag);
   await mkdir14(outDir, { recursive: true });
   const result = {};
   const failed = [];
@@ -19702,7 +21492,7 @@ async function fetchAll(c, ctx, slots, size, outFlag) {
     if (outcome.error) failed.push(slot.slot);
     else fetched++;
   }
-  const file = join20(outDir, "fetch.json");
+  const file = join21(outDir, "fetch.json");
   await writeFile19(file, `${JSON.stringify(result, null, 2)}
 `, "utf8");
   return { ok: true, requested: slots.length, fetched, failed, out: relative4(ctx.dir, file) };
@@ -19800,7 +21590,7 @@ function sizeFrom(ctx) {
 async function readSpec(file) {
   let raw;
   try {
-    raw = await readFile23(file, "utf8");
+    raw = await readFile25(file, "utf8");
   } catch {
     throw new CodedError(
       "file_not_found",
@@ -19885,8 +21675,8 @@ async function cmdLogout(dir2, siteArg, configPath2) {
 }
 
 // src/lib/contentCmd.ts
-import { readFile as readFile24, readdir as readdir11, mkdir as mkdir15, stat as stat5, writeFile as writeFile20 } from "node:fs/promises";
-import { join as join21, resolve as resolve18 } from "node:path";
+import { readFile as readFile26, readdir as readdir12, mkdir as mkdir15, stat as stat5, writeFile as writeFile20 } from "node:fs/promises";
+import { join as join22, resolve as resolve21 } from "node:path";
 
 // src/lib/contentCheck.ts
 async function cmdContentCheck(ctx) {
@@ -19899,7 +21689,7 @@ async function cmdContentCheck(ctx) {
   return runWith(client, ctx, async (c) => {
     let pages2;
     if (target) {
-      const id = /^\d+$/.test(target) ? Number(target) : (await c.findPosts({ url: absolute(c.siteUrl, target) })).items?.[0]?.id;
+      const id = /^\d+$/.test(target) ? Number(target) : (await c.findPosts({ url: absolute2(c.siteUrl, target) })).items?.[0]?.id;
       if (!id) return { ok: false, code: "not_found", message: `\u6CA1\u6709\u8FD9\u4E00\u9875\uFF1A${target}` };
       pages2 = [{ id, title: target }];
     } else {
@@ -20008,7 +21798,7 @@ async function cmdContentCheck(ctx) {
             continue;
           }
           blockH1 += countH1(compiled.configTemplate ?? "");
-          local.push(...configFindings(post.id, name, block2, compiled));
+          local.push(...configFindings2(post.id, name, block2, compiled));
         } else if (block2.kind === "native") {
           skeletonBlocks += 1;
         } else if (block2.kind === "static") {
@@ -20097,11 +21887,74 @@ async function cmdContentCheck(ctx) {
           message: `\u6574\u9875\u6709 ${h1} \u4E2A H1\uFF08\u5E94\u8BE5\u53EA\u6709\u4E00\u4E2A\uFF09\u3002`,
           fix: "ai"
         });
+      if (rendered) {
+        const facts = renderedFacts(rendered, full.permalink ?? post.permalink ?? "");
+        if (!facts.lang)
+          local.push({
+            id: post.id,
+            page: name,
+            code: "no_lang",
+            severity: "warn",
+            where: "html",
+            message: "\u9875\u9762\u6CA1\u58F0\u660E\u8BED\u8A00\uFF08<html lang>\uFF09\uFF0C\u641C\u7D22\u5F15\u64CE\u548C\u6717\u8BFB\u5668\u90FD\u5F97\u81EA\u5DF1\u731C\u3002",
+            fix: "ai"
+          });
+        if (facts.mixedContent.length)
+          local.push({
+            id: post.id,
+            page: name,
+            code: "mixed_content",
+            severity: "warn",
+            where: "html",
+            message: `\u8FD9\u9875\u662F https\uFF0C\u4F46\u8FD8\u5728\u52A0\u8F7D http \u8D44\u6E90\uFF1A${facts.mixedContent.slice(0, 3).join("\u3001")}\u3002\u6D4F\u89C8\u5668\u4F1A\u62E6\uFF0C\u8BBF\u5BA2\u53EF\u80FD\u770B\u5230\u7834\u56FE\u3002`,
+            fix: "ai"
+          });
+        if (facts.jsonLd.blocks === 0)
+          local.push({
+            id: post.id,
+            page: name,
+            code: "no_json_ld",
+            severity: "info",
+            where: "html",
+            message: "\u8FD9\u9875\u6CA1\u6709\u4EFB\u4F55\u7ED3\u6784\u5316\u6570\u636E\uFF08JSON-LD\uFF09\uFF1A\u641C\u7D22\u5F15\u64CE\u8FD8\u80FD\u9760\u6B63\u6587\u731C\uFF0CAI \u641C\u7D22\u57FA\u672C\u8BA4\u4E0D\u51FA\u300C\u4F60\u662F\u8C01\u3001\u5356\u4EC0\u4E48\u3001\u5728\u54EA\u300D\u3002",
+            fix: "ai"
+          });
+        if (facts.jsonLd.invalid)
+          local.push({
+            id: post.id,
+            page: name,
+            code: "invalid_json_ld",
+            severity: "warn",
+            where: "html",
+            message: `\u9875\u9762\u4E0A\u6709 ${facts.jsonLd.invalid} \u6BB5\u7ED3\u6784\u5316\u6570\u636E\u89E3\u6790\u4E0D\u51FA\u6765\uFF08JSON \u5199\u9519\uFF09\uFF0C\u641C\u7D22\u5F15\u64CE\u8BFB\u4E0D\u61C2\u5C31\u7B49\u4E8E\u6CA1\u6709\u3002`,
+            fix: "ai"
+          });
+        if (facts.wordCount < 60)
+          local.push({
+            id: post.id,
+            page: name,
+            code: "empty_rendered",
+            severity: "error",
+            where: "html",
+            message: `\u4E0D\u6267\u884C JS \u76F4\u63A5\u6293\uFF0C\u6B63\u6587\u53EA\u6709\u7EA6 ${facts.wordCount} \u5B57\uFF08\u9608\u503C 60\uFF09\uFF1A\u5185\u5BB9\u53EF\u80FD\u5168\u9760\u524D\u7AEF\u6E32\u67D3\uFF0C\u641C\u7D22\u5F15\u64CE\u548C AI \u6293\u5230\u7684\u662F\u7A7A\u58F3\u3002`,
+            fix: "ai"
+          });
+        else if (facts.wordCount < 200)
+          local.push({
+            id: post.id,
+            page: name,
+            code: "thin_rendered",
+            severity: "info",
+            where: "html",
+            message: `\u4E0D\u6267\u884C JS \u76F4\u63A5\u6293\uFF0C\u6B63\u6587\u7EA6 ${facts.wordCount} \u5B57\uFF08\u9608\u503C 200\uFF09\u3002\u4E0D\u7B97\u9519\u8BEF\uFF0C\u4F46\u8FD9\u9875\u80FD\u63D0\u4F9B\u7ED9\u641C\u7D22\u5F15\u64CE\u7684\u5185\u5BB9\u504F\u5C11\u3002`,
+            fix: "ai"
+          });
+      }
       findings.push(...local);
     }
     const probed = /* @__PURE__ */ new Map();
     for (const item of deferred) {
-      if (!probed.has(item.url)) probed.set(item.url, await alive(absolute(c.siteUrl, item.url)));
+      if (!probed.has(item.url)) probed.set(item.url, await alive(absolute2(c.siteUrl, item.url)));
     }
     for (const item of deferred) {
       if (probed.get(item.url)) continue;
@@ -20160,7 +22013,7 @@ async function cmdContentCheck(ctx) {
     }
   });
 }
-function configFindings(id, page, block2, compiled) {
+function configFindings2(id, page, block2, compiled) {
   const out = [];
   const schema = compiled.configSchema ?? {};
   const data = block2.data ?? {};
@@ -20280,6 +22133,61 @@ function linksOf(block2) {
     !/^\/(wp-content|wp-includes|wp-admin)\//i.test(link2) && !/\.(jpe?g|png|webp|gif|svg|pdf|mp4|webm|css|js|ico)(\?|#|$)/i.test(link2)
   );
 }
+function visibleText(html2) {
+  return (html2 ?? "").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, " ").trim();
+}
+function wordCount(text) {
+  const cjk = (text.match(/[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/g) ?? []).length;
+  const latin = text.replace(/[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/g, " ").trim().split(/\s+/).filter(Boolean).length;
+  return latin + Math.ceil(cjk / 2);
+}
+function jsonLdTypes(value, out) {
+  if (Array.isArray(value)) {
+    for (const item of value) jsonLdTypes(item, out);
+    return;
+  }
+  if (!value || typeof value !== "object") return;
+  const node = value;
+  const type = node["@type"];
+  if (typeof type === "string") out.add(type);
+  else if (Array.isArray(type)) {
+    for (const t of type) if (typeof t === "string") out.add(t);
+  }
+  if (node["@graph"]) jsonLdTypes(node["@graph"], out);
+}
+function renderedFacts(html2, pageUrl) {
+  const text = html2 ?? "";
+  const lang = (text.match(/<html[^>]*\blang\s*=\s*["']([^"']*)["']/i)?.[1] ?? "").trim();
+  const body = visibleText(text);
+  const mixed = /* @__PURE__ */ new Set();
+  if (/^https:/i.test(pageUrl)) {
+    const attr3 = /(?:src|href)\s*=\s*["'](http:\/\/[^"'\s>]+)["']/gi;
+    for (const m of text.matchAll(attr3)) {
+      if (!/^http:\/\/(localhost|127\.0\.0\.1)/i.test(m[1])) mixed.add(m[1]);
+    }
+    const css = /url\(\s*["']?(http:\/\/[^"')\s]+)/gi;
+    for (const m of text.matchAll(css)) {
+      if (!/^http:\/\/(localhost|127\.0\.0\.1)/i.test(m[1])) mixed.add(m[1]);
+    }
+  }
+  const types = /* @__PURE__ */ new Set();
+  let blocks = 0;
+  let invalid = 0;
+  for (const m of text.matchAll(/<script[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    blocks += 1;
+    try {
+      jsonLdTypes(JSON.parse(m[1]), types);
+    } catch {
+      invalid += 1;
+    }
+  }
+  return {
+    lang,
+    wordCount: wordCount(body),
+    mixedContent: [...mixed].slice(0, 5),
+    jsonLd: { blocks, invalid, types: [...types] }
+  };
+}
 function countH1(html2) {
   return (html2.match(/<h1[\s>]/gi) ?? []).length;
 }
@@ -20308,7 +22216,7 @@ function pathOf(link2, siteUrl) {
   const path = url.pathname.replace(/\/+$/, "") || "/";
   return path;
 }
-function absolute(siteUrl, link2) {
+function absolute2(siteUrl, link2) {
   return new URL(link2, siteUrl).toString();
 }
 async function renderedHtml(url) {
@@ -20403,7 +22311,7 @@ async function cmdContentGet(ctx) {
       if (b.kind === "config") {
         const file2 = `${stem}.json`;
         await writeFile20(
-          join21(out, file2),
+          join22(out, file2),
           JSON.stringify({ component: b.component || b.templateId || "", data: b.data ?? {} }, null, 1) + "\n",
           "utf8"
         );
@@ -20413,14 +22321,14 @@ async function cmdContentGet(ctx) {
       }
       if (b.kind === "static") {
         const file2 = `${stem}.html`;
-        await writeFile20(join21(out, file2), `${b.html ?? ""}
+        await writeFile20(join22(out, file2), `${b.html ?? ""}
 `, "utf8");
         written.push(file2);
         index.push({ file: file2, kind: "static" });
         continue;
       }
       const file = `${stem}.json`;
-      await writeFile20(join21(out, file), JSON.stringify(wholeBlock(b), null, 1) + "\n", "utf8");
+      await writeFile20(join22(out, file), JSON.stringify(wholeBlock(b), null, 1) + "\n", "utf8");
       written.push(file);
       index.push({ file, kind: b.kind });
     }
@@ -20441,17 +22349,17 @@ function cmdContentValidate(ctx) {
   return runWith(client, ctx, async (c) => {
     const files = [];
     for (const source of sources) {
-      const abs = resolve18(ctx.dir, source);
+      const abs = resolve21(ctx.dir, source);
       const info = await stat5(abs).catch(() => null);
       if (info?.isDirectory()) {
-        for (const file of (await readdir11(abs)).filter((f) => BLOCK_FILE.test(f)).sort()) {
-          files.push({ name: file, raw: await readFile24(join21(abs, file), "utf8") });
+        for (const file of (await readdir12(abs)).filter((f) => BLOCK_FILE.test(f)).sort()) {
+          files.push({ name: file, raw: await readFile26(join22(abs, file), "utf8") });
         }
         continue;
       }
       let parsed;
       try {
-        parsed = JSON.parse(await readFile24(abs, "utf8"));
+        parsed = JSON.parse(await readFile26(abs, "utf8"));
       } catch (e) {
         files.push({ name: source, raw: "" });
         continue;
@@ -20612,10 +22520,10 @@ async function readBlocks(sources) {
       throw new UsageError(`\u627E\u4E0D\u5230 ${source}`);
     }
     if (info.isDirectory()) {
-      const files = (await readdir11(source)).filter((f) => BLOCK_FILE.test(f)).sort();
+      const files = (await readdir12(source)).filter((f) => BLOCK_FILE.test(f)).sort();
       if (files.length === 0) throw new UsageError(`${source} has no block files.`);
       for (const file of files) {
-        const raw = await readFile24(join21(source, file), "utf8");
+        const raw = await readFile26(join22(source, file), "utf8");
         if (/\.html$/i.test(file)) {
           blocks.push({ type: "static", html: raw.trimEnd() });
         } else if (/\.md$/i.test(file)) {
@@ -20629,7 +22537,7 @@ async function readBlocks(sources) {
     }
     let parsed;
     try {
-      parsed = JSON.parse(await readFile24(source, "utf8"));
+      parsed = JSON.parse(await readFile26(source, "utf8"));
     } catch (e) {
       throw new UsageError(`${source} \u4E0D\u662F\u5408\u6CD5 JSON\uFF1A${e instanceof Error ? e.message : String(e)}`);
     }
@@ -20650,9 +22558,9 @@ function cmdContentApply(ctx) {
     if (isLive(current.status) && !customerSaid(ctx) && !await editLiveAllowed(ctx.dir, c.siteUrl)) {
       return { ok: false, code: "live_locked", fix: "ai", message: liveLockedMessage("page", "pages") };
     }
-    const blocks = await readBlocks(sources.map((s) => resolve18(ctx.dir, s)));
-    const backup = join21(ctx.dir, "pages", String(id), `before-apply-${Date.now()}.json`);
-    await mkdir15(join21(ctx.dir, "pages", String(id)), { recursive: true });
+    const blocks = await readBlocks(sources.map((s) => resolve21(ctx.dir, s)));
+    const backup = join22(ctx.dir, "pages", String(id), `before-apply-${Date.now()}.json`);
+    await mkdir15(join22(ctx.dir, "pages", String(id)), { recursive: true });
     await writeFile20(
       backup,
       JSON.stringify({ id, baseModified: current.baseModified, blocks: current.blocks.map(wholeBlock) }, null, 1) + "\n",
@@ -20663,7 +22571,8 @@ function cmdContentApply(ctx) {
       blocks,
       baseModified: current.baseModified
     });
-    return { ok: true, id, blocks: updated.blocks, backup, changed: blocks.length };
+    const sitemap = await refreshSitemapQuietly(c);
+    return { ok: true, id, blocks: updated.blocks, backup, changed: blocks.length, sitemap };
   });
 }
 function cmdContentRestore(ctx) {
@@ -20672,7 +22581,7 @@ function cmdContentRestore(ctx) {
   return runWith(client, ctx, async (c) => {
     let backup;
     try {
-      backup = JSON.parse(await readFile24(file, "utf8"));
+      backup = JSON.parse(await readFile26(file, "utf8"));
     } catch (e) {
       return {
         ok: false,
@@ -20688,8 +22597,8 @@ function cmdContentRestore(ctx) {
     if (isLive(current.status) && !customerSaid(ctx) && !await editLiveAllowed(ctx.dir, c.siteUrl)) {
       return { ok: false, code: "live_locked", fix: "ai", message: liveLockedMessage("page", "pages") };
     }
-    const undo = join21(ctx.dir, "pages", String(id), `before-restore-${Date.now()}.json`);
-    await mkdir15(join21(ctx.dir, "pages", String(id)), { recursive: true });
+    const undo = join22(ctx.dir, "pages", String(id), `before-restore-${Date.now()}.json`);
+    await mkdir15(join22(ctx.dir, "pages", String(id)), { recursive: true });
     await writeFile20(undo, JSON.stringify({ id, blocks: current.blocks.map(wholeBlock) }, null, 1) + "\n", "utf8");
     const updated = await c.updateBody({
       id,
@@ -22532,11 +24441,11 @@ async function cmdApi(ctx, configPath2) {
 }
 
 // src/lib/buildCmd.ts
-import { readFile as readFile25 } from "node:fs/promises";
-import { resolve as resolve19 } from "node:path";
+import { readFile as readFile27 } from "node:fs/promises";
+import { resolve as resolve22 } from "node:path";
 var BUILD_USAGE = "puffergo build <fast|plan <file.json>|status <buildId>|commit <buildId>|retry <buildId>> [--dir <workdir>] [--site <url>] [--wait <seconds>] [--no-commit] [--json <file>]";
 var TERMINAL = /* @__PURE__ */ new Set(["READY", "PARTIAL", "FAILED"]);
-function sleep(ms) {
+function sleep3(ms) {
   return new Promise((r) => setTimeout(r, ms));
 }
 async function commitBuild(c, snapshot) {
@@ -22592,8 +24501,8 @@ async function commitBuild(c, snapshot) {
   };
 }
 async function preflight(ctx) {
-  const { config } = await resolveSite2(ctx.dir, ctx.flags.get("site"));
-  const p = await probe(config);
+  const { config: config2 } = await resolveSite2(ctx.dir, ctx.flags.get("site"));
+  const p = await probe(config2);
   const blockers = [];
   if (!p.connected) blockers.push("\u6388\u6743\u65E0\u6548\uFF08Application Password \u4E0D\u901A\uFF09\uFF0C\u5148\u8DD1 `puffergo login <\u7F51\u7AD9\u5730\u5740>`");
   if (!p.abilitiesApi) blockers.push("WordPress \u7248\u672C\u8FC7\u4F4E\uFF08\u7F3A Abilities API\uFF0C\u9700 6.9+\uFF09");
@@ -22634,7 +24543,7 @@ async function waitForBuild(c, buildId, waitSeconds) {
     last = await c.getBuild(buildId);
     if (TERMINAL.has(String(last.status))) return last;
     if (Date.now() >= deadline) return { ...last, timedOut: true };
-    await sleep(5e3);
+    await sleep3(5e3);
   }
 }
 async function cmdBuild(ctx) {
@@ -22683,7 +24592,7 @@ async function cmdBuild(ctx) {
     } else if (sub === "plan") {
       const file = ctx.positional[1];
       if (!file) return { ok: false, code: "usage", message: BUILD_USAGE };
-      const text = await readFile25(resolve19(ctx.dir, file), "utf8");
+      const text = await readFile27(resolve22(ctx.dir, file), "utf8");
       plan = JSON.parse(text);
       if (!Array.isArray(plan?.pages) || plan.pages.length === 0) {
         return { ok: false, code: "bad_plan", message: "plan \u6587\u4EF6\u9700\u8981\u975E\u7A7A pages[]" };
@@ -22753,6 +24662,7 @@ var group = (rawArgv[0] === "plan" && !planIsContentPlan ? "silo" : void 0) ?? [
   "analytics",
   "pages",
   "content",
+  "config",
   "profile",
   "menu",
   "chrome",
@@ -22768,7 +24678,7 @@ var group = (rawArgv[0] === "plan" && !planIsContentPlan ? "silo" : void 0) ?? [
   "__login-wait",
   "__bg-install"
 ].includes(rawArgv[0] ?? "") ? rawArgv[0] : "silo";
-var argv = rawArgv[0] === "silo" || group === "analytics" || group === "products" || group === "pages" || group === "content" || group === "profile" || group === "menu" || group === "chrome" || group === "site" || group === "plugins" || group === "media" || group === "plan" || group === "domain" || group === "api" || group === "build" ? rawArgv.slice(1) : rawArgv;
+var argv = rawArgv[0] === "silo" || group === "analytics" || group === "products" || group === "pages" || group === "content" || group === "profile" || group === "menu" || group === "chrome" || group === "site" || group === "plugins" || group === "media" || group === "plan" || group === "config" || group === "domain" || group === "api" || group === "build" ? rawArgv.slice(1) : rawArgv;
 var cmd = argv[0];
 var flags = /* @__PURE__ */ new Map();
 var positional = [];
@@ -22839,7 +24749,7 @@ async function cmdPlan2() {
   if (!file) die("usage", "\u7528\u6CD5\uFF1Asilo plan <plan.json>");
   let raw;
   try {
-    raw = await readFile26(file, "utf8");
+    raw = await readFile28(file, "utf8");
   } catch {
     die("file_not_found", `\u672A\u627E\u5230 plan \u6587\u4EF6\uFF1A${file}`);
   }
@@ -23095,6 +25005,7 @@ async function main() {
       log(PRODUCTS_USAGE);
       log(PAGES_USAGE);
       log(CONTENT_USAGE);
+      log(CONFIG_USAGE);
       if (cmd && cmd !== "help" && cmd !== "--help") process.exitCode = 1;
   }
 }
@@ -23174,6 +25085,17 @@ async function pages() {
       return emit({ ok: false, code: "usage", message: PAGES_USAGE });
   }
 }
+async function config() {
+  const ctx = { dir, flags, positional };
+  switch (cmd) {
+    case "get":
+      return emit(await cmdConfigGet(ctx));
+    case "set":
+      return emit(await cmdConfigSet(ctx));
+    default:
+      return emit({ ok: false, code: "usage", message: CONFIG_USAGE });
+  }
+}
 async function profile() {
   const ctx = { dir, flags, positional };
   switch (cmd) {
@@ -23224,14 +25146,17 @@ async function menu() {
 async function apiGroup() {
   return emit(await cmdApi({ dir, flags, positional: [cmd, ...positional] }, configPath));
 }
-var SITE_MOVE_USAGE = "puffergo site <export <bundle-dir>|import <bundle-dir> [--force]> [--site <url>]";
+var SITE_MOVE_USAGE = "puffergo site <export <bundle-dir>|import <bundle-dir> [--force]|doctor [--checks index,images] [--max-pages <n>] [--source <url>]> [--site <url>]";
 var SITE_USAGE = [
   SITE_SETUP_USAGE,
   SITE_ENSURE_USAGE,
   SITE_BUILD_USAGE,
   SITE_PASSWORD_USAGE,
   ACCOUNT_USAGE,
-  SITE_MOVE_USAGE
+  SITE_MOVE_USAGE,
+  SITE_CHECK_USAGE,
+  SITE_FINISH_USAGE,
+  SITE_SITEMAP_USAGE
 ].join("\n");
 async function site() {
   const ctx = { dir, flags, positional };
@@ -23259,6 +25184,17 @@ async function site() {
     }
     case "import":
       return emit(await cmdSiteImport(ctx));
+    case "verify":
+      return emit(await cmdSiteVerify(ctx));
+    case "doctor":
+      return emit(await cmdSiteDoctor(ctx));
+    case "check":
+      return emit(await cmdSiteCheck(ctx));
+    case "finish":
+      return emit(await cmdSiteFinish(ctx));
+    case "sitemap":
+      if (positional[0] === "refresh") return emit(await cmdSiteSitemapRefresh(ctx));
+      return emit({ ok: false, code: "usage", message: SITE_SITEMAP_USAGE });
     default:
       return emit({ ok: false, code: "usage", message: SITE_USAGE });
   }
@@ -23290,7 +25226,7 @@ async function domain() {
       return emit({ ok: false, code: "usage", message: DOMAIN_USAGE });
   }
 }
-var run3 = group === "products" ? products : group === "pages" ? pages : group === "content" ? async () => emit(await cmdContent({ dir, flags, positional: [cmd, ...positional] })) : group === "profile" ? profile : group === "chrome" ? chrome : group === "menu" ? menu : group === "site" ? site : group === "plugins" ? plugins : group === "media" ? media : group === "plan" ? async () => emit(await cmdPlan({ dir, flags, positional: [cmd, ...positional] })) : group === "domain" ? domain : group === "api" ? apiGroup : group === "build" ? async () => (
+var run3 = group === "products" ? products : group === "pages" ? pages : group === "content" ? async () => emit(await cmdContent({ dir, flags, positional: [cmd, ...positional] })) : group === "config" ? config : group === "profile" ? profile : group === "chrome" ? chrome : group === "menu" ? menu : group === "site" ? site : group === "plugins" ? plugins : group === "media" ? media : group === "plan" ? async () => emit(await cmdPlan({ dir, flags, positional: [cmd, ...positional] })) : group === "domain" ? domain : group === "api" ? apiGroup : group === "build" ? async () => (
   // cmdBuild 把子命令（fast/plan/status/retry）当 positional[0] 读，
   // 而解析阶段已把子命令吃成 cmd，这里补回去。
   emit(await cmdBuild({ dir, flags, positional: [cmd, ...positional] }))

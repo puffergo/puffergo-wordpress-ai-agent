@@ -20,7 +20,7 @@ import { nodeNetwork } from '../adapters/nodeNetwork';
 import { siteErrorOutput, type CmdCtx, type Out } from './siteCmd';
 
 export const PLUGINS_USAGE =
-  'puffergo plugins <list|install <slug…> --customer-said "<customer words>"> [--dir <workdir>] [--site <url>]';
+  'puffergo plugins <list|install <slug…> --customer-said "<customer words>"|deactivate <slug…>|activate <slug…>> [--dir <workdir>] [--site <url>]';
 
 /** 一条插件目录项，跟着插件接口的字段走（不在这里做二次解释）。 */
 interface CatalogPlugin {
@@ -62,9 +62,11 @@ async function call(
 }
 
 /** 读目录；接口不在（PufferGo 没装/太旧）时给一条能照做的出路，而不是一句 HTTP 404。 */
-async function readCatalog(cfg: { siteUrl: string; username: string; appPassword: string }): Promise<
-  { ok: true; catalog: Catalog } | { ok: false; out: Out }
-> {
+async function readCatalog(cfg: {
+  siteUrl: string;
+  username: string;
+  appPassword: string;
+}): Promise<{ ok: true; catalog: Catalog } | { ok: false; out: Out }> {
   const res = await call(cfg, 'GET', 'config');
   if (res.status === 404)
     return {
@@ -111,10 +113,7 @@ function describe(catalog: Catalog): Omit<Out, 'ok'> {
     ...(catalog.rules
       ? {
           groups: Object.fromEntries(
-            Object.entries(catalog.rules).map(([key, slugs]) => [
-              key,
-              slugs.map(s => bySlug.get(s)?.name ?? s),
-            ]),
+            Object.entries(catalog.rules).map(([key, slugs]) => [key, slugs.map(s => bySlug.get(s)?.name ?? s)]),
           ),
         }
       : {}),
@@ -126,9 +125,7 @@ async function listPlugins(ctx: CmdCtx): Promise<Out> {
   const res = await readCatalog(cfg);
   if (!res.ok) return res.out;
   const described = describe(res.catalog);
-  const missing = (described.plugins as Array<{ name: string }>).length
-    ? ''
-    : '（目录是空的，服务端的插件表可能没配）';
+  const missing = (described.plugins as Array<{ name: string }>).length ? '' : '（目录是空的，服务端的插件表可能没配）';
   return {
     ok: true,
     site: cfg.siteUrl,
@@ -149,11 +146,8 @@ async function installPlugins(ctx: CmdCtx): Promise<Out> {
         '装插件会改客户的站。先把 `puffergo plugins list` 的结果讲给客户（哪几个没装、各自干嘛），等他说行，再带 --customer-said "<他的原话>" 跑这条。',
     };
 
-  const wanted = ctx.positional
-    .map(s => s.trim().toLowerCase())
-    .filter(Boolean);
-  if (!wanted.length)
-    return { ok: false, code: 'usage', fix: 'ai', message: PLUGINS_USAGE };
+  const wanted = ctx.positional.map(s => s.trim().toLowerCase()).filter(Boolean);
+  if (!wanted.length) return { ok: false, code: 'usage', fix: 'ai', message: PLUGINS_USAGE };
 
   const cfg = (await resolveSite(ctx.dir, ctx.flags.get('site'))).config;
   const res = await readCatalog(cfg);
@@ -204,7 +198,9 @@ async function installPlugins(ctx: CmdCtx): Promise<Out> {
   // 装完重读一次目录：以站点自报的状态为准，不信安装接口自己的回执。
   const after = await readCatalog(cfg);
   const stateOf = (slug: string) =>
-    after.ok ? (after.catalog.plugins.find(p => p.slug.toLowerCase() === slug)?.install_status ?? 'unknown') : 'unknown';
+    after.ok
+      ? (after.catalog.plugins.find(p => p.slug.toLowerCase() === slug)?.install_status ?? 'unknown')
+      : 'unknown';
   const failed = wanted.filter(s => stateOf(s) !== 'activated');
   const described = after.ok ? describe(after.catalog).plugins : [];
 
@@ -222,6 +218,68 @@ async function installPlugins(ctx: CmdCtx): Promise<Out> {
   };
 }
 
+/**
+ * 停用/启用白名单里的插件。
+ *
+ * 为什么不走 `/wp/v2/plugins`：那条路没有白名单，能碰任意插件——包括客户自己的 SEO 插件
+ * 和 PufferGo 自己。这里和 `install` 一样把「能碰谁」交回服务端目录，
+ * 服务端加一个插件，这里不用发版。
+ *
+ * 用来关掉宿主自动装、客户又用不上的插件（Hostinger 那几个），它们在每个后台页面挂一堆
+ * 静态资源，实测把后台拖到 8–50 秒打不开。
+ */
+async function setPluginStatus(ctx: CmdCtx, action: 'deactivate' | 'activate'): Promise<Out> {
+  const wanted = ctx.positional.map(s => s.trim().toLowerCase()).filter(Boolean);
+  if (!wanted.length) {
+    return {
+      ok: false,
+      code: 'usage',
+      message: `要 ${action === 'deactivate' ? '停用' : '启用'}哪个？例如：puffergo plugins ${action} hostinger-ai-assistant`,
+    };
+  }
+
+  const cfg = (await resolveSite(ctx.dir, ctx.flags.get('site'))).config;
+  const res = await call(cfg, 'POST', action, { selected: wanted });
+  if (res.status === 404) {
+    return {
+      ok: false,
+      code: 'plugin_too_old',
+      message: '这个站的 PufferGo 插件太旧，还没提供停用/启用接口。先升级插件再试。',
+    };
+  }
+  const body = res.json as {
+    success?: boolean;
+    results?: Array<{ slug: string; status: string; ok?: boolean; error?: string }>;
+    message?: string;
+  } | null;
+  if (res.status < 200 || res.status >= 300 || !body?.success) {
+    return {
+      ok: false,
+      code: 'plugin_setup_failed',
+      message: body?.message || `请求失败（HTTP ${res.status}）`,
+    };
+  }
+
+  const results = body.results ?? [];
+  const failed = results.filter(r => r.ok === false);
+  return {
+    ok: failed.length === 0,
+    site: cfg.siteUrl,
+    action,
+    results: results.map(r => ({
+      slug: r.slug,
+      status: r.status,
+      ...(r.error ? { error: r.error } : {}),
+    })),
+    note:
+      failed.length > 0
+        ? `有 ${failed.length} 个没生效，看每条后面的 error。`
+        : action === 'deactivate'
+          ? '已停用。后台页面应该轻快一些了。'
+          : '已启用。',
+  };
+}
+
 export async function cmdPlugins(sub: string | undefined, ctx: CmdCtx): Promise<Out> {
   try {
     switch (sub) {
@@ -229,6 +287,10 @@ export async function cmdPlugins(sub: string | undefined, ctx: CmdCtx): Promise<
         return await listPlugins(ctx);
       case 'install':
         return await installPlugins(ctx);
+      case 'deactivate':
+        return await setPluginStatus(ctx, 'deactivate');
+      case 'activate':
+        return await setPluginStatus(ctx, 'activate');
       default:
         return { ok: false, code: 'usage', message: PLUGINS_USAGE };
     }

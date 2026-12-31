@@ -57,6 +57,14 @@ export interface BundlePage {
   blocks: Array<Record<string, unknown>>;
   /** Post categories (slugs); only posts carry them, pages are filed under none. */
   categories?: string[];
+  /**
+   * The body exactly as the source stored it (`post_content`), when the export could read it.
+   *
+   * Preferred over `blocks` on import: the string holds every block with its own attributes — template,
+   * data, compiled CSS — so writing it back cannot lose a picture because a block was misread as a
+   * different kind. Import rewrites the addresses inside it and writes it as one native block.
+   */
+  sourceContent?: string;
 }
 
 export interface BundleManifest {
@@ -83,7 +91,13 @@ const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Every absolute URL on the site's own host, however it is written (html, css, markdown, JSON). */
 export function ownUrlPattern(origin: string): RegExp {
-  return new RegExp(`${escapeRegExp(origin)}(?:/[^\\s"'\\)<>\\\\]*)?`, 'gi');
+  // The host is what identifies "our own" URL: a site configured as http:// still serves absolute links as
+  // https://, and only matching the configured scheme silently skipped every one of them.
+  const host = escapeRegExp(origin.replace(/^[a-z]+:\/\//i, '').replace(/\/+$/, ''));
+  // Stops at whitespace, quotes, brackets and backslashes. Inside a block attribute the text is JSON-escaped
+  // (`\u0022` for a quote), so the backslash stop is what keeps `…/hero.webp\u0022` from swallowing the
+  // escape — without it the URL ends in `\u0022` and no file by that name is ever found.
+  return new RegExp(`https?://${host}(?:/[A-Za-z0-9._~!$&()*+,;=:@%/-]*)?`, 'gi');
 }
 
 const MEDIA_EXT = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'avif', 'ico', 'bmp']);
@@ -113,6 +127,33 @@ export function mapStrings<T>(value: T, fn: (s: string) => string): T {
   return value;
 }
 
+/**
+ * Open JSON stored inside a string, for scanning only.
+ *
+ * A plugin can keep a setting as an option whose value is encoded JSON (`{"showcase":{"hero":…}}`), and in
+ * that form every slash is escaped (`https:\/\/host\/…`). Nothing that looks for a URL can see through that,
+ * so a picture referenced only from configuration would never be collected — the target would render a
+ * source address that 404s. Expanding it costs one parse and changes nothing that gets written.
+ */
+export function expandEmbeddedJson(value: unknown): unknown {
+  if (typeof value === 'string') {
+    const text = value.trim();
+    if (!text.startsWith('{') && !text.startsWith('[')) return value;
+    try {
+      return expandEmbeddedJson(JSON.parse(text) as unknown);
+    } catch {
+      return value;
+    }
+  }
+  if (Array.isArray(value)) return value.map(expandEmbeddedJson);
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) out[k] = expandEmbeddedJson(v);
+    return out;
+  }
+  return value;
+}
+
 /** Deep walk: every string, then deduped, of the URLs on the site's own host. */
 export function collectOwnUrls(value: unknown, origin: string): string[] {
   const found = new Set<string>();
@@ -126,7 +167,7 @@ export function collectOwnUrls(value: unknown, origin: string): string[] {
 
 /** URL matches swallow the closing punctuation of prose ("see http://x/a.jpg).") — strip it. */
 export function trimUrl(url: string): string {
-  return url.replace(/[.,;:!?]+$/, '');
+  return url.replace(/(?:\\u0022|\\u002f|\\)+$/i, '').replace(/[.,;:!?]+$/, '');
 }
 
 /** Every own-host image URL used anywhere in the value (uploads path or an image extension). */
@@ -153,19 +194,72 @@ function isMediaIdKey(key: string): boolean {
 }
 
 /**
+ * Keep an image reference's id in step with its URL, inside configuration the CLI does not otherwise read.
+ *
+ * Most configuration is carried as it was stored. But a plugin can keep an image in a setting as
+ * `{ id, url }` — and often as a JSON *string* holding that object, because the option itself stores encoded
+ * JSON. Left alone, the id stays the source's attachment number and the target builds a `srcset` from
+ * whatever attachment happens to carry it.
+ *
+ * A JSON string is opened, visited, and closed again: `rewrite` runs on the decoded form (so a URL written
+ * with escaped slashes is rewritten like any other), then the ids are re-pointed from `urlToId`, which is
+ * keyed by the TARGET url.
+ */
+export function syncMediaRefIds<T>(value: T, urlToId: Map<string, number>, rewrite?: <U>(v: U) => U): T {
+  if (typeof value === 'string') {
+    const text = value.trim();
+    if (!text.startsWith('{') && !text.startsWith('[')) return value;
+    try {
+      const parsed = JSON.parse(text) as unknown;
+      const decoded = rewrite ? rewrite(parsed) : parsed;
+      const next = syncMediaRefIds(decoded, urlToId);
+      return JSON.stringify(next) as unknown as T;
+    } catch {
+      return value; // not JSON after all: leave the string exactly as it was
+    }
+  }
+  if (Array.isArray(value)) return value.map(v => syncMediaRefIds(v, urlToId, rewrite)) as unknown as T;
+  if (value && typeof value === 'object') {
+    const src = value as Record<string, unknown>;
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(src)) out[k] = syncMediaRefIds(v, urlToId, rewrite);
+    // A reference is only a reference when the same object states both halves.
+    if (typeof src.id === 'number' && typeof src.url === 'string') {
+      const id = urlToId.get(src.url);
+      if (id) out.id = id;
+    }
+    return out as T;
+  }
+  return value;
+}
+
+/**
  * Point everything at the target: the URLs the bundle carries media for become the target's own URLs,
  * and any other same-origin absolute URL (links, canonical, leftovers) changes host. Page links stay
  * absolute rather than becoming paths, so nothing depends on the target's permalink shape.
  */
+/** The host part of an origin, e.g. `playground.local`. */
+function hostOfOrigin(origin: string): string {
+  return origin.replace(/^[a-z]+:\/\//i, '').replace(/\/+$/, '');
+}
+
 export function rewriteForTarget<T>(
   value: T,
   urlMap: Map<string, string>,
   sourceOrigin: string,
   targetOrigin: string,
 ): T {
-  const source = escapeRegExp(sourceOrigin);
-  // Not anchored: the same origin appears inside attributes and prose, and every one of them has to move.
-  const prefix = new RegExp(`${source}(?=$|[/?#])`, 'gi');
+  const host = hostOfOrigin(sourceOrigin);
+  const targetHost = hostOfOrigin(targetOrigin);
+  // Match the source host under EITHER protocol (a site that moved from http to https carries both), and
+  // stop at the end of the address so `/contact/` stays with the page path.
+  const prefix = new RegExp(`https?://${escapeRegExp(host)}(?=$|[/?#"\\\\])`, 'gi');
+  // The same host inside JSON-escaped attribute text, where every slash is `\u002F` or `\/`.
+  const escapedHost = escapeRegExp(host).replace(/\//g, '[\\\\/]');
+  const escapedPrefix = new RegExp(
+    `https?[:][\\\\/]{2}${escapedHost.replace(/\\\\/g, '(?:\\\\u002F|\\\\u002f|\\\\/|/)')}`,
+    'gi',
+  );
   return mapStrings(value, s => {
     // Longest URL first would be nicer, but an exact full-string hit is the common case for media.
     const direct = urlMap.get(s);
@@ -175,7 +269,8 @@ export function rewriteForTarget<T>(
     for (const [from, to] of urlMap) {
       if (from !== to && out.includes(from)) out = out.split(from).join(to);
     }
-    return out.replace(prefix, targetOrigin);
+    out = out.replace(prefix, targetOrigin);
+    return escapedPrefix.test(out) ? out.replace(escapedPrefix, targetOrigin) : out;
   });
 }
 

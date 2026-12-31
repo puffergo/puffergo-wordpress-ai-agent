@@ -27,6 +27,7 @@ import {
   originOf,
   readJson,
   rewriteForTarget,
+  syncMediaRefIds,
   type BundleManifest,
   type BundlePage,
   type MediaIndex,
@@ -39,6 +40,7 @@ import { PRODUCT_CAT_REST_BASE, syncCategories } from './categories';
 import { resolveUpload } from './uploadImage';
 import { bindCode, fetchBundleByCode } from './transferBundle';
 import { fetchAiCredits } from './accountQuota';
+import { verifyPageImages } from './siteVerify';
 
 interface FoundItem {
   id: number;
@@ -80,6 +82,47 @@ export async function cmdSiteImport(ctx: CmdCtx): Promise<Out> {
   // 必需的插件装上——所以这里直接补，不用再去问一遍，也不该让 Prompt 去交代。
   const targetSite = await resolveSite(ctx.dir, ctx.flags.get('site'));
   const domain = new URL(targetSite.config.siteUrl).host;
+  const restAuthEarly = `Basic ${Buffer.from(`${targetSite.config.username}:${targetSite.config.appPassword}`).toString('base64')}`;
+
+  const targetRoute = (type: string) => (type === 'post' ? 'posts' : 'pages');
+
+  /**
+   * Whether the target's copy of this item is block content.
+   *
+   * WordPress only treats a body as blocks when it starts with a block comment; anything else — classic
+   * editor, hand-pasted HTML — is refused by the block API with "made with the classic editor". Checking
+   * first is what lets such an item still be moved instead of failing the whole run.
+   */
+  const targetBodyIsBlocks = async (type: string, id: number): Promise<boolean> => {
+    try {
+      const res = await fetch(
+        `${targetSite.config.siteUrl.replace(/\/+$/, '')}/wp-json/wp/v2/${targetRoute(type)}/${id}?context=edit&_fields=content`,
+        { headers: { Authorization: restAuthEarly }, signal: AbortSignal.timeout(30_000) },
+      );
+      if (!res.ok) return true;
+      const body = (await res.json()) as { content?: { raw?: unknown } };
+      return typeof body?.content?.raw === 'string' ? body.content.raw.trimStart().startsWith('<!-- wp:') : true;
+    } catch {
+      return true;
+    }
+  };
+
+  /** Writes a body through WordPress's own endpoint: the only route into a classic-editor item. */
+  const writeBodyDirect = async (type: string, id: number, content: string): Promise<boolean> => {
+    try {
+      const res = await fetch(
+        `${targetSite.config.siteUrl.replace(/\/+$/, '')}/wp-json/wp/v2/${targetRoute(type)}/${id}`,
+        {
+          method: 'POST',
+          headers: { Authorization: restAuthEarly, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ content }),
+        },
+      );
+      return res.ok;
+    } catch {
+      return false;
+    }
+  };
 
   // 先绑定：服务端顺手确认目标是能打开的 WordPress，并把域名锁在码上。
   // 领账号 Key 时要拿这个域名去对，所以必须排在补环境之前。
@@ -231,7 +274,7 @@ export async function cmdSiteImport(ctx: CmdCtx): Promise<Out> {
         continue;
       }
       try {
-        const up = await resolveUpload(c, cache, abs);
+        const up = await resolveUpload(c, cache, abs, entry.filename);
         if (up.reused) reused++;
         else uploaded++;
         urlMap.set(entry.sourceUrl, up.url);
@@ -267,6 +310,57 @@ export async function cmdSiteImport(ctx: CmdCtx): Promise<Out> {
       profileOut.assets = assetsOut;
       await c.updateSiteProfile(profileOut, 'replace');
       profileSaved = true;
+    }
+
+    // ---- the site's plugin configuration, whole -----------------------------------------------
+    // Which template each layout uses, each template's colours, the archive URL prefixes, the module
+    // switches, Rank Math's own settings — carried as one opaque JSON and written by the plugin that owns
+    // it. Applied BEFORE the content: a page's address is derived from the archive slug and the module
+    // switches, so the other order would mint every product link against the target's default prefixes.
+    let configReport: Record<string, unknown> | null = null;
+    const bundledConfig = (await readJson<{ providers?: Record<string, unknown> }>(
+      join(bundleDir, 'config.json'),
+    ).catch(() => null)) as { providers?: Record<string, unknown> } | null;
+    if (bundledConfig?.providers && Object.keys(bundledConfig.providers).length) {
+      // Configuration is opaque, but its URLs and image ids are not: rewrite the one, re-point the other.
+      // `rewrite` is handed down so that a value stored as a JSON *string* is opened first — an escaped
+      // `https:\/\/host\/…` inside it would otherwise never match the plain-URL rewrite.
+      const providers = syncMediaRefIds(bundledConfig.providers, urlToId, rewrite);
+      try {
+        const res = await fetch(`${targetOrigin}/wp-json/puffergo/v1/site-config`, {
+          method: 'POST',
+          headers: { Authorization: restAuthEarly, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ providers }),
+        });
+        if (res.ok) {
+          const body = (await res.json().catch(() => ({}))) as {
+            applied?: Record<string, string[]>;
+            skipped?: Array<{ name?: string; reason?: string }>;
+            failed?: Array<{ name?: string }>;
+          };
+          configReport = {
+            applied: Object.fromEntries(
+              Object.entries(body.applied ?? {}).map(([provider, names]) => [provider, names.length]),
+            ),
+            ...(body.skipped?.length ? { skipped: body.skipped.map(s => `${s.name}（${s.reason ?? '—'}）`) } : {}),
+            ...(body.failed?.length ? { failed: body.failed.map(f => f.name) } : {}),
+          };
+          if (body.failed?.length)
+            warnings.push(`有 ${body.failed.length} 项站点配置没写进去：${body.failed.map(f => f.name).join('、')}`);
+        } else if (res.status === 404) {
+          warnings.push(
+            '目标站插件版本太旧，没有站点配置接口：页头、页脚、归档页会用目标站的默认模板，外观和源站不一样。把目标站插件升到最新版后重导。',
+          );
+        } else {
+          warnings.push(`站点配置没写进去（HTTP ${res.status}）：页头页脚会用目标站的默认模板。`);
+        }
+      } catch (e) {
+        warnings.push(`站点配置没写进去：${e instanceof Error ? e.message : String(e)}`);
+      }
+    } else {
+      warnings.push(
+        '这个内容包没有站点配置（config.json）：页头、页脚、归档页会用目标站的默认模板。用新版插件重新导出一次。',
+      );
     }
 
     // ---- article categories ------------------------------------------------------------------
@@ -315,12 +409,45 @@ export async function cmdSiteImport(ctx: CmdCtx): Promise<Out> {
       }
     }
 
+    // ---- the other content types' categories -------------------------------------------------
+    // Same reason as the product ones: an item filed under a term the target lacks is refused. The file is
+    // named after the term base the plugin reported, so the taxonomy is never guessed from the type name.
+    const termsDir = join(bundleDir, 'terms');
+    if (existsSync(termsDir)) {
+      for (const file of (await readdir(termsDir)).sort()) {
+        if (!file.endsWith('.json')) continue;
+        const restBase = file.replace(/\.json$/, '');
+        try {
+          const rawTree = await readJson<unknown>(join(termsDir, file));
+          const tree = Array.isArray(rawTree) ? { categories: rawTree } : rawTree;
+          const res = await syncCategories(c, {
+            tree,
+            restBase,
+            file: `terms/${file}`,
+            push: true,
+            editLive: false,
+            editLiveHint: 'site import',
+          });
+          if (!res.ok)
+            warnings.push(
+              `词条没全建好（${restBase}）：${JSON.stringify(res.errors ?? res.message ?? '').slice(0, 300)}`,
+            );
+        } catch (e) {
+          warnings.push(`词条没建（${restBase}）：${e instanceof Error ? e.message : String(e)}`);
+        }
+      }
+    }
+
     // ---- products ----------------------------------------------------------------------------
     const productDir = join(bundleDir, 'products');
     const productFiles = existsSync(productDir)
       ? (await readdir(productDir)).filter(f => f.endsWith('.json') && f !== 'categories.json')
       : [];
     const products: Array<Record<string, unknown>> = [];
+    /** key → the product's stored detail body; written after the product exists. */
+    const productDetails = new Map<string, string>();
+    /** key → the product's cover picture (source URL); becomes the target attachment after the product exists. */
+    const productCovers = new Map<string, string>();
     const productPaths: Array<{ key: string; sourceLink: string }> = [];
     for (const file of productFiles) {
       const product = await readJson<Record<string, unknown>>(join(productDir, file));
@@ -344,6 +471,24 @@ export async function cmdSiteImport(ctx: CmdCtx): Promise<Out> {
           return { ...(id ? { mediaId: id } : {}), ...(url ? { url } : {}), alt: ref.alt ?? '' };
         });
       }
+      // The detail body travels as its stored string and is written through WordPress's own content endpoint,
+      // after the product exists (see below). It is post_content like any other body, so it needs no
+      // re-interpretation — only its addresses rewritten.
+      // Kept on the copy: it is read again below, after the product exists. Deleting it here made the write
+      // silently find nothing and leave every product detail empty.
+      if (typeof copy.detailSource === 'string' && copy.detailSource.trim()) {
+        productDetails.set(String(copy.key ?? copy.slug ?? ''), copy.detailSource);
+      }
+      delete copy.detailSource; // travels through productDetails, not through the product payload
+      // The cover picture travels the same way: a URL in the bundle, an attachment on the target. It is
+      // written after the product exists, through the same core endpoint that sets the slug.
+      if (typeof copy.featuredImageSource === 'string' && copy.featuredImageSource) {
+        productCovers.set(String(copy.key ?? copy.slug ?? ''), copy.featuredImageSource);
+      }
+      delete copy.featuredImageSource;
+      // The block-shaped detail would go through the plugin's block API, which refuses a product body that is
+      // not block content. The raw string above is the same body, so it is the one that travels.
+      if ('detail' in copy) delete copy.detail;
       delete copy.id;
       delete copy.baseModified;
       // Upserting a product that already exists needs its baseModified (otherwise the plugin refuses: it will
@@ -387,6 +532,54 @@ export async function cmdSiteImport(ctx: CmdCtx): Promise<Out> {
           errors: r.errors,
         });
       }
+      // The product API files a new product under its title, not the key the bundle kept; menus and every
+      // in-page link use that key, so the address is set here, after the product exists.
+      for (const product of products) {
+        const id = productResults.find(r => r.key === String(product.key ?? '') && r.ok)?.id;
+        const detail = productDetails.get(String(product.key ?? product.slug ?? '')) ?? '';
+        if (id && detail) {
+          // Written through the plugin's own ability, never through `/wp/v2/…`: on a multisite the write goes
+          // through kses, which re-escapes a block's CSS (`>` becomes `&gt;`) and quietly breaks the layout.
+          // The plugin drops kses for its own endpoints; the core REST one has no such protection.
+          try {
+            const fresh = await c.getBlockContents<{ baseModified?: string }>(id).catch(() => null);
+            const baseModified = fresh?.baseModified;
+            if (!baseModified) throw new Error('读不到产品的修改时间');
+            await c.updateBody({
+              id,
+              baseModified,
+              blocks: splitBlockSource(rewriteForTarget(detail, urlMap, sourceOrigin, targetOrigin)).map(raw => ({
+                type: 'native',
+                raw,
+              })) as unknown as ContentBlock[],
+            });
+          } catch (e) {
+            warnings.push(
+              `产品「${String(product.title)}」的详情正文没写进去：${e instanceof Error ? e.message : String(e)}`,
+            );
+          }
+        }
+        const slug = typeof product.slug === 'string' ? product.slug : '';
+        if (!slug || !id) continue;
+        // The cover picture and the address are set in one call: core REST takes `featured_media` for any post
+        // type, and the product file carries the picture as a URL we uploaded a moment ago.
+        const coverUrl = productCovers.get(String(product.key ?? ''));
+        const coverId = coverUrl ? urlToId.get(coverUrl) : undefined;
+        try {
+          const res = await fetch(
+            `${targetSite.config.siteUrl.replace(/\/+$/, '')}/wp-json/wp/v2/${PRODUCT_TYPE}/${id}`,
+            {
+              method: 'POST',
+              headers: { Authorization: restAuthEarly, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ slug, ...(coverId ? { featured_media: coverId } : {}) }),
+            },
+          );
+          if (coverUrl && !coverId) warnings.push(`产品「${String(product.title)}」的封面图没上传成功，卡片会没有图。`);
+          else if (coverId && !res.ok) warnings.push(`产品「${String(product.title)}」的封面图没设上。`);
+        } catch {
+          warnings.push(`产品「${String(product.title)}」的地址没设成 ${slug}。`);
+        }
+      }
       if (!list.length) warnings.push('产品没写进去：插件没有返回结果。');
       const failed = productResults.filter(r => !r.ok);
       if (failed.length) warnings.push(`${failed.length} 个产品没写进去，看 products[].errors。`);
@@ -417,11 +610,17 @@ export async function cmdSiteImport(ctx: CmdCtx): Promise<Out> {
       const bySlug = new Map(existing.map(item => [item.slug, item]));
       const results: Array<{ slug: string; id: number; action: string; blocks: number; link?: string }> = [];
       for (const entry of entries) {
-        const blocks = rewriteWithPaths(
-          rewrite(entry.blocks),
-          productPathMap,
-          targetOrigin,
-        ) as unknown as ContentBlock[];
+        // The body as the source stored it wins whenever the bundle carries it: every block keeps its own
+        // attributes (template, data, compiled CSS), so a byte-level copy cannot lose a picture or a colour.
+        // Only addresses inside the string are rewritten — source domain → target domain, source upload URLs
+        // → the uploads this run just made. Nothing here decides what kind of block it is.
+        const sourceContent = typeof entry.sourceContent === 'string' ? entry.sourceContent : '';
+        const blocks = sourceContent
+          ? (splitBlockSource(sourceContent).map(raw => ({
+              type: 'native',
+              raw: rewriteForTarget(raw, urlMap, sourceOrigin, targetOrigin),
+            })) as unknown as ContentBlock[])
+          : (rewriteWithPaths(rewrite(entry.blocks), productPathMap, targetOrigin) as unknown as ContentBlock[]);
         for (const block of blocks as Array<Record<string, unknown>>) {
           const component = typeof block.component === 'string' ? block.component : '';
           if (!component || !block.data || typeof block.data !== 'object') continue;
@@ -434,12 +633,36 @@ export async function cmdSiteImport(ctx: CmdCtx): Promise<Out> {
           }
         }
 
-        const seo = seoInput(entry.seo, urlToId);
+        // The SEO read points at the SOURCE's featured image; `urlToId` is keyed by the TARGET's addresses,
+        // because that is what this run just uploaded. Rewrite first, or the lookup never matches and the
+        // item silently arrives without its picture (Rank Math's article schema has no image either).
+        const seoRewritten = rewrite(entry.seo);
+        const seo = seoInput(seoRewritten, urlToId);
         // `slug` is a core field (the item's address); the rest need an SEO plugin, and a target without one
         // must still keep every address the bundle promises — menus and in-page links point at them.
-        const seoCore = seoInput(entry.seo, urlToId, { coreOnly: true });
+        const seoCore = seoInput(seoRewritten, urlToId, { coreOnly: true });
         const categories = entry.categories?.length ? { categories: entry.categories } : {};
         const hit = bySlug.get(entry.slug);
+        // An existing item whose body is not block content (written before this move, or by the classic
+        // editor) cannot be updated through the block API. Its body is written through WordPress's own
+        // endpoint instead, below, where the raw source is available.
+        if (hit && sourceContent && !(await targetBodyIsBlocks(entry.type || kind, hit.id))) {
+          const ok = await writeBodyDirect(
+            entry.type || kind,
+            hit.id,
+            rewriteForTarget(sourceContent, urlMap, sourceOrigin, targetOrigin),
+          );
+          results.push({
+            slug: entry.slug,
+            id: hit.id,
+            action: ok ? 'body-rewritten' : 'body-failed',
+            blocks: splitBlockSource(sourceContent).length,
+            link: hit.link,
+          });
+          if (!ok) warnings.push(`${entry.title} 的正文没写进去（${entry.type || kind} ${hit.id}）。`);
+          importedIds.set(entry.slug, hit.id);
+          continue;
+        }
         if (!hit) {
           const create = (withSeo: boolean) =>
             c.createPost<{ id: number; baseModified: string; link?: string; status?: string }>({
@@ -529,6 +752,75 @@ export async function cmdSiteImport(ctx: CmdCtx): Promise<Out> {
     const postResults = bundlePosts.length ? await importEntries(bundlePosts, existingPosts, 'post') : [];
     const importedEntries = [...pageResults, ...postResults];
 
+    // ---- every other content type ------------------------------------------------------------
+    // Case studies, solutions, testimonials: one folder per type under content/, the same entry shape as a
+    // page. Written the same way, through the same ability — the plugin's own list decided they exist, so
+    // nothing here names them.
+    const contentResults: Record<string, unknown[]> = {};
+    const contentDir = join(bundleDir, 'content');
+    if (existsSync(contentDir)) {
+      for (const type of (await readdir(contentDir)).sort()) {
+        const entries = await readEntries(join(contentDir, type), 'item.json');
+        if (!entries.length) continue;
+        let existingOfType: FoundItem[] = [];
+        try {
+          existingOfType = (await c.findPosts<{ items?: FoundItem[] }>({ type })).items ?? [];
+        } catch (e) {
+          // The target does not know this type at all (module off, or an older plugin): say it, keep going.
+          warnings.push(
+            `${type} 这类内容没搬：目标站没有这个内容类型（${e instanceof Error ? e.message : String(e)}）。`,
+          );
+          continue;
+        }
+        contentResults[type] = await importEntries(entries, existingOfType, 'post');
+      }
+    }
+
+    // ---- the posts page, before anything that links to it -------------------------------------
+    // The header menu points at the blog list, and a menu item resolves by slug when it is written: if the
+    // page is not there yet the plugin skips that item and the header silently arrives one link short. So the
+    // page is created here, before the menus, and pointed at later.
+    const bundledSettings = (await readJson<Record<string, unknown>>(join(bundleDir, 'settings.json')).catch(
+      () => null,
+    )) as Record<string, unknown> | null;
+    const slugToTargetId = (slug: unknown): number | undefined =>
+      typeof slug === 'string' && slug ? importedIds.get(slug) : undefined;
+    const postsPageId = slugToTargetId(bundledSettings?.postsPageSlug);
+    // The posts page is where the blog list lives; a target without one answers 404 on /blog/ and the menu
+    // link to it goes nowhere. It is created here when the source had one but the target has none.
+    let ensuredPostsPageId = postsPageId;
+    if (bundledSettings?.postsPageSlug && !postsPageId) {
+      // A page already sitting at that slug is the blog list, not something to duplicate: WordPress would
+      // file a second one as "blog-2", and the next run would find it again and add "blog-3".
+      const wanted = String(bundledSettings.postsPageSlug);
+      try {
+        const found = await fetch(
+          `${targetOrigin}/wp-json/wp/v2/pages?slug=${encodeURIComponent(wanted)}&status=publish,draft&_fields=id`,
+          { headers: { Authorization: restAuthEarly } },
+        );
+        const existing = (await found.json().catch(() => [])) as Array<{ id?: number }>;
+        if (Array.isArray(existing) && existing[0]?.id) {
+          ensuredPostsPageId = existing[0].id;
+        }
+      } catch {
+        /* fall through to creating one */
+      }
+    }
+    if (bundledSettings?.postsPageSlug && !ensuredPostsPageId) {
+      try {
+        const res = await fetch(`${targetOrigin}/wp-json/wp/v2/pages`, {
+          method: 'POST',
+          headers: { Authorization: restAuthEarly, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: 'Blog', slug: String(bundledSettings.postsPageSlug), status: 'publish' }),
+        });
+        const created = (await res.json().catch(() => ({}))) as { id?: number };
+        if (created?.id) ensuredPostsPageId = created.id;
+        else warnings.push('博客列表页没建出来。');
+      } catch (e) {
+        warnings.push(`博客列表页没建出来：${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+
     // ---- menus -------------------------------------------------------------------------------
     const menus: Array<{ target: 'header' | 'footer'; items: number; changes: number }> = [];
     for (const target of ['header', 'footer'] as const) {
@@ -560,11 +852,38 @@ export async function cmdSiteImport(ctx: CmdCtx): Promise<Out> {
     // ---- front page + site title -------------------------------------------------------------
     let site: { frontPageId?: number; showOnFront?: string; title?: string } = {};
     const frontSlug = manifest.frontPageSlug;
-    const frontId = frontSlug ? importedIds.get(frontSlug) : undefined;
+    const frontId =
+      slugToTargetId(bundledSettings?.frontPageSlug) ?? (frontSlug ? importedIds.get(frontSlug) : undefined);
+    // A name someone chose on purpose is not ours to overwrite; only WordPress's placeholder names are.
+    const DEFAULT_TITLES = new Set(['', 'My Blog', 'My Site', 'Just another WordPress site', 'WordPress']);
+    let keepTargetTitle = false;
+    try {
+      const current = await fetch(`${targetOrigin}/wp-json/wp/v2/settings?_fields=title`, {
+        headers: { Authorization: restAuthEarly },
+      }).then(r => r.json() as Promise<{ title?: string }>);
+      const currentTitle = (current?.title ?? '').trim();
+      const sourceTitle = typeof bundledSettings?.title === 'string' ? bundledSettings.title.trim() : '';
+      keepTargetTitle = Boolean(currentTitle) && !DEFAULT_TITLES.has(currentTitle) && currentTitle !== sourceTitle;
+    } catch {
+      /* unreadable title: fall back to the source's, the old behaviour */
+    }
     try {
       site = await c.setSiteOptions({
-        ...(typeof identity.brand_name === 'string' && identity.brand_name ? { title: identity.brand_name } : {}),
-        ...(typeof identity.slogan === 'string' && identity.slogan ? { tagline: identity.slogan } : {}),
+        // The title a person gave the target wins. Only a target still carrying WordPress's own default name
+        // takes the source's — otherwise importing a sample called "playground" would rename a subsite that
+        // was deliberately created as "Wall Systems", and every page title would follow it.
+        ...(keepTargetTitle
+          ? {}
+          : typeof bundledSettings?.title === 'string' && bundledSettings.title
+            ? { title: bundledSettings.title }
+            : typeof identity.brand_name === 'string' && identity.brand_name
+              ? { title: identity.brand_name }
+              : {}),
+        ...(typeof bundledSettings?.description === 'string'
+          ? { tagline: bundledSettings.description }
+          : typeof identity.slogan === 'string' && identity.slogan
+            ? { tagline: identity.slogan }
+            : {}),
         ...(frontId ? { frontPageId: frontId } : {}),
         // Arriving on a host whose permalinks were never flushed makes every imported address 404.
         flushRewrite: true,
@@ -577,18 +896,78 @@ export async function cmdSiteImport(ctx: CmdCtx): Promise<Out> {
       }
     }
 
-    // ---- a light read-back: the pages that should answer, do ---------------------------------
+    // ---- the rest of the site's settings, through WordPress's own endpoint --------------------
+    // set-site-options covers title/tagline/front page; the posts page, the permalink shape and the language
+    // have no ability of their own, and on a fresh target the "blog" list and every pretty URL depend on
+    // them. Excluded here for good: nothing identity or machine (siteurl, home, admin_email) is ever sent.
+    const restAuth = `Basic ${Buffer.from(`${targetSite.config.username}:${targetSite.config.appPassword}`).toString('base64')}`;
+    const restPatch = async (body: Record<string, unknown>): Promise<boolean> => {
+      try {
+        const res = await fetch(`${targetOrigin}/wp-json/wp/v2/settings`, {
+          method: 'POST',
+          headers: { Authorization: restAuth, 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        if (!res.ok) warnings.push(`站点设置没写进去（${res.status}）：${Object.keys(body).join('、')}`);
+        return res.ok;
+      } catch (e) {
+        warnings.push(`站点设置没写进去：${e instanceof Error ? e.message : String(e)}`);
+        return false;
+      }
+    };
+    let settingsApplied = false;
+    if (bundledSettings) {
+      const patch: Record<string, unknown> = {};
+      if (ensuredPostsPageId) patch.page_for_posts = ensuredPostsPageId;
+      if (typeof bundledSettings.permalink_structure === 'string' && bundledSettings.permalink_structure) {
+        patch.permalink_structure = bundledSettings.permalink_structure;
+      }
+      if (typeof bundledSettings.language === 'string' && bundledSettings.language)
+        patch.language = bundledSettings.language;
+      if (Object.keys(patch).length) settingsApplied = await restPatch(patch);
+    }
+
+    // ---- the design system, whole ------------------------------------------------------------
+    // A sample site is approved in certain colours. The scheme list carries its own compiled CSS, so it is
+    // written back as it was rather than rebuilt from tokens; a target that has no schemes yet gets all of
+    // them, an existing one keeps its own unless it is the same site being updated.
+    let designApplied: string | null = null;
+    const design = (await readJson<{ data?: Record<string, unknown> }>(join(bundleDir, 'design.json')).catch(
+      () => null,
+    )) as { data?: Record<string, unknown> } | null;
+    if (design?.data && Array.isArray(design.data.schemes) && design.data.schemes.length) {
+      try {
+        const res = await fetch(`${targetOrigin}/wp-json/puffergo/v1/design-system`, {
+          method: 'POST',
+          headers: { Authorization: restAuth, 'Content-Type': 'application/json' },
+          body: JSON.stringify(design.data),
+        });
+        const body = (await res.json().catch(() => ({}))) as { success?: boolean; message?: string };
+        if (res.ok && body.success !== false) {
+          designApplied = String(design.data.activeSchemeId ?? '');
+        } else {
+          warnings.push(`设计系统没写进去：${body.message ?? res.status}`);
+        }
+      } catch (e) {
+        warnings.push(`设计系统没写进去：${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
     const checks: Array<{ url: string; status: number | string }> = [];
+    const answered: Array<{ url: string; html: string }> = [];
     for (const page of importedEntries.slice(0, 60)) {
       if (!page.link) continue;
       try {
         const res = await fetch(page.link, { redirect: 'follow', signal: AbortSignal.timeout(20_000) });
         checks.push({ url: page.link, status: res.status });
+        // 页面活着还不够：客户第一眼看的是图。能读到的正文顺手拿去做图检，不多发一次请求。
+        if (res.status === 200) answered.push({ url: page.link, html: await res.text() });
       } catch (e) {
         checks.push({ url: page.link, status: e instanceof Error ? e.message : 'error' });
       }
     }
     const broken = checks.filter(ch => ch.status !== 200);
+    // 图检只读、可重跑：分得清「没传上去」和「主机限流」，别让客户对着一片空白猜。
+    const imageCheck = answered.length ? await verifyPageImages(answered, { sourceOrigin }) : null;
 
     // A shortcode the target does not know renders as its own text. That is how a theme-provided feature
     // (a product grid, a form) announces it did not come along — say it instead of shipping a page with
@@ -622,13 +1001,23 @@ export async function cmdSiteImport(ctx: CmdCtx): Promise<Out> {
       pages: pageResults,
       posts: postResults,
       products: productResults,
+      ...(Object.keys(contentResults).length ? { content: contentResults } : {}),
       media: { uploaded, reused, skipped: Object.keys(mediaIndex).length - uploaded - reused },
       profileSaved,
+      ...(configReport ? { config: configReport } : {}),
       menus,
       site,
+      ...(settingsApplied
+        ? { settings: { title: site.title, postsPageId, permalinkStructure: bundledSettings?.permalink_structure } }
+        : {}),
+      ...(designApplied ? { design: { activeSchemeId: designApplied } } : {}),
       checks,
+      ...(imageCheck
+        ? { images: imageCheck.images, imageHosts: imageCheck.hosts, imageProblems: imageCheck.problems.slice(0, 50) }
+        : {}),
       warnings: [
         ...warnings,
+        ...(imageCheck ? imageCheck.warnings : []),
         ...(broken.length ? [`有 ${broken.length} 个页面没返回 200：${broken.map(b => b.url).join('、')}`] : []),
         ...(orphanShortcodes.size
           ? [
@@ -781,4 +1170,27 @@ function seoInput(
   const featured = typeof seo.featuredImageUrl === 'string' ? urlToId.get(seo.featuredImageUrl) : undefined;
   if (featured) out.featuredImage = featured;
   return out;
+}
+
+/**
+ * The stored body cut at block boundaries, so each piece is a block the write API will take.
+ *
+ * The plugin caps one block's `raw` at 200,000 characters; a long page arrives as one 270,000-character
+ * string. Cutting at `<!-- wp:… -->` keeps every piece a whole block, and WordPress parses the pieces back
+ * into exactly the blocks the source had — nothing is re-encoded, so nothing can be lost between them.
+ */
+export function splitBlockSource(content: string, limit = 150_000): string[] {
+  if (content.length <= limit) return [content];
+  const starts = [...content.matchAll(/<!--\s*wp:[a-z0-9-]+(?:\/|\s)/gi)].map(m => m.index ?? 0);
+  if (!starts.length) return [content];
+  const chunks: string[] = [];
+  let begin = 0;
+  for (let i = 1; i < starts.length; i += 1) {
+    if (starts[i] - begin > limit) {
+      chunks.push(content.slice(begin, starts[i]));
+      begin = starts[i];
+    }
+  }
+  chunks.push(content.slice(begin));
+  return chunks;
 }

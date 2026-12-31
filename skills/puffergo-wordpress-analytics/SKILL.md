@@ -45,7 +45,7 @@ PufferGo 的技能是四个，装在一起、共用同一个 `puffergo` 脚本�
 
 | 命令 | 作用 |
 |---|---|
-| `puffergo analytics status` | 接没接、自检过没过、库里有多少数据。返回 `state` 是 `collecting` / `wired_no_data` / `not_wired` / `legacy_gtag` 之一 |
+| `puffergo analytics status` | 接没接、自检过没过、库里有多少数据。返回 `state` 是 `not_connected` / `collecting` / `wired_no_data` / `not_wired` / `legacy_gtag` 之一 |
 | `puffergo analytics setup --gtm-id GTM-XXXXXXX` | 写入容器 ID 并立刻自检（会去抓一次首页验证代码真的输出了） |
 | `puffergo analytics setup --gtm-id … --no-log` | 同上，但关掉本站留底（只发 GA4，本地不存） |
 | `puffergo analytics check` | 不动配置，只重跑自检 |
@@ -68,6 +68,7 @@ puffergo analytics status
 
 | state | 意思 | 下一步 |
 |---|---|---|
+| `not_connected` | 这个站还没接任何统计（`mode` 是 `not_connected`）。**不是「默认帮你选了 gtag」** | 走「没接过的新站」顺序：建容器 → 读 ID → setup |
 | `legacy_gtag` | 老办法直连 GA4，能用，但没有容器 | 问一句要不要迁到容器；不迁也能出报表 |
 | `not_wired` | 配了但没生效 | 看 `checks` 里哪条 `pass:false`，按 `hint` 修 |
 | `wired_no_data` | 接好了，还没人点 | 让他去站上点一次，再跑 report |

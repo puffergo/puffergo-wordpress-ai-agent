@@ -32,6 +32,7 @@ import { readUploadsCache, writeUploadsCache } from './productFiles';
 import { siteState } from './workdirState';
 import { editLiveAllowed } from './site';
 import { resolveUpload } from './uploadImage';
+import { refreshSitemapQuietly } from './siteSitemapCmd';
 import { blockFiles, blockWarnings, blocksFromFiles, insertedBlock, withFileNames, FileError } from './contentBlocks';
 import {
   blocksPathOf,
@@ -1242,7 +1243,9 @@ export function cmdPublish(ctx: CmdCtx): Promise<Out> {
     try {
       const post = await c.publishPost<PostSummary>({ id, baseModified: base });
       await rememberBase(ctx.dir, c.siteUrl, post);
-      return { ok: true, id, status: post.status, link: post.link, editUrl: post.editUrl };
+      // 发布后顺手清一次 sitemap 缓存：REST 发布不经过 admin，SEO 插件不会自己清。
+      const sitemap = await refreshSitemapQuietly(c);
+      return { ok: true, id, status: post.status, link: post.link, editUrl: post.editUrl, sitemap };
     } catch (e) {
       return conflictOutput(e, `puffergo pages get ${id}`) ?? errorOutput(e);
     }
